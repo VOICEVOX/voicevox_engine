@@ -1,15 +1,19 @@
 # -*- mode: python ; coding: utf-8 -*-
 # このファイルはPyInstallerによって自動生成されたもので、それをカスタマイズして使用しています。
+import platform
+import sys
 from argparse import ArgumentParser
+from ctypes.util import find_library
 from pathlib import Path
 from shutil import copy2, copytree
 
-from PyInstaller.utils.hooks import collect_data_files
+from PyInstaller.utils.hooks import collect_data_files, collect_dynamic_libs
 
 parser = ArgumentParser()
 parser.add_argument("--libcore_path", type=Path)
 parser.add_argument("--libonnxruntime_path", type=Path)
 parser.add_argument("--core_model_dir_path", type=Path)
+parser.add_argument("--codesign_identity", type=str)
 options = parser.parse_args()
 
 libcore_path: Path | None = options.libcore_path
@@ -24,11 +28,36 @@ core_model_dir_path: Path | None = options.core_model_dir_path
 if core_model_dir_path is not None and not core_model_dir_path.is_dir():
     raise Exception(f"core_model_dir_path: {core_model_dir_path} is not dir")
 
+codesign_identity: str | None = options.codesign_identity
+
+entitlements_file: str | None = None
+# NOTE: macOS x64 環境で ctypes の初期化が停止するのを防ぐ
+# https://github.com/VOICEVOX/voicevox_engine/issues/1909
+if (
+    sys.platform == "darwin"
+    and platform.machine() == "x86_64"
+    and codesign_identity is not None
+):
+    entitlements_file = str(Path(SPECPATH) / "tools" / "macos_x64_entitlements.plist")
+
+if sys.platform == "win32":
+    binaries = collect_dynamic_libs(
+        "pyhwloc", search_patterns=["hwloc.dll", "pyhwloc.dll"]
+    )
+    # NOTE: voicevox_onnxruntimeに必要な`MSVCP140_1.dll`をPyInstallerが収集しないため追加する
+    binaries.append((find_library("MSVCP140_1.dll"), "."))
+elif sys.platform == "linux":
+    binaries = collect_dynamic_libs(
+        "pyhwloc", search_patterns=["libhwloc.so", "libpyhwloc.so"]
+    )
+else:
+    binaries = []
+
 
 a = Analysis(
     ["run.py"],
     pathex=[],
-    binaries=[],
+    binaries=binaries,
     datas=collect_data_files("pyopenjtalk"),
     hiddenimports=[],
     hookspath=[],
@@ -54,8 +83,8 @@ exe = EXE(
     disable_windowed_traceback=False,
     argv_emulation=False,
     target_arch=None,
-    codesign_identity=None,
-    entitlements_file=None,
+    codesign_identity=codesign_identity,
+    entitlements_file=entitlements_file,
     contents_directory="engine_internal",  # 実行時に"sys._MEIPASS"が参照するディレクトリ名
 )
 
