@@ -1,12 +1,10 @@
 """モーフィング機能を提供する API Router"""
 
-import os
 from functools import lru_cache
 from typing import Annotated, BinaryIO
 
 import soundfile
 from fastapi import APIRouter, Depends, HTTPException, Query
-from fastapi.responses import StreamingResponse
 from pydantic.json_schema import SkipJsonSchema
 
 from voicevox_engine.metas.metas import StyleId
@@ -25,6 +23,7 @@ from voicevox_engine.morphing.morphing import (
 from voicevox_engine.tts_pipeline.tts_engine import LATEST_VERSION, TTSEngineManager
 
 from ..dependencies import get_tempfile
+from ..responses import FileObjectResponse
 
 # キャッシュを有効化
 # モジュール側でlru_cacheを指定するとキャッシュを制御しにくいため、HTTPサーバ側で指定する
@@ -66,7 +65,7 @@ def generate_morphing_router(
 
     @router.post(
         "/synthesis_morphing",
-        response_class=StreamingResponse,
+        response_class=FileObjectResponse,
         responses={
             200: {
                 "content": {
@@ -89,7 +88,7 @@ def generate_morphing_router(
             ),
         ] = True,
         core_version: str | SkipJsonSchema[None] = None,
-    ) -> StreamingResponse:
+    ) -> FileObjectResponse:
         """
         指定された2種類のスタイルで音声を合成、指定した割合でモーフィングした音声を得ます。
 
@@ -132,13 +131,6 @@ def generate_morphing_router(
             format="WAV",
         )
 
-        file_size = os.fstat(temp_file.fileno()).st_size
-        temp_file.seek(0)
-
-        return StreamingResponse(
-            temp_file,
-            headers={"content-length": str(file_size)},
-            media_type="audio/wav",
-        )
+        return FileObjectResponse(temp_file, media_type="audio/wav")
 
     return router

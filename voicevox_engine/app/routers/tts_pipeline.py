@@ -1,6 +1,5 @@
 """音声合成機能を提供する API Router"""
 
-import os
 import zipfile
 from pathlib import Path
 from tempfile import TemporaryFile
@@ -52,6 +51,7 @@ from voicevox_engine.tts_pipeline.tts_engine import (
 from voicevox_engine.tts_pipeline.wav_stream import encode_wave_stream_as_wav
 
 from ..dependencies import get_tempdir, get_tempfile
+from ..responses import FileObjectResponse
 
 
 class ParseKanaBadRequest(BaseModel):
@@ -261,7 +261,7 @@ def generate_tts_pipeline_router(
 
     @router.post(
         "/synthesis",
-        response_class=StreamingResponse,
+        response_class=FileObjectResponse,
         responses={
             200: {
                 "content": {
@@ -283,7 +283,7 @@ def generate_tts_pipeline_router(
             ),
         ] = True,
         core_version: str | SkipJsonSchema[None] = None,
-    ) -> StreamingResponse:
+    ) -> FileObjectResponse:
         version = core_version or LATEST_VERSION
         engine = tts_engines.get_tts_engine(version)
         wave = engine.synthesize_wave(
@@ -293,14 +293,8 @@ def generate_tts_pipeline_router(
         soundfile.write(
             file=temp_file, data=wave, samplerate=query.outputSamplingRate, format="WAV"
         )
-        file_size = os.fstat(temp_file.fileno()).st_size
-        temp_file.seek(0)
 
-        return StreamingResponse(
-            temp_file,
-            headers={"content-length": str(file_size)},
-            media_type="audio/wav",
-        )
+        return FileObjectResponse(temp_file, media_type="audio/wav")
 
     @router.post(
         "/cancellable_synthesis",
@@ -349,7 +343,7 @@ def generate_tts_pipeline_router(
 
     @router.post(
         "/multi_synthesis",
-        response_class=StreamingResponse,
+        response_class=FileObjectResponse,
         responses={
             200: {
                 "content": {
@@ -373,7 +367,7 @@ def generate_tts_pipeline_router(
             ),
         ] = True,
         core_version: str | SkipJsonSchema[None] = None,
-    ) -> StreamingResponse:
+    ) -> FileObjectResponse:
         version = core_version or LATEST_VERSION
         engine = tts_engines.get_tts_engine(version)
         sampling_rate = queries[0].outputSamplingRate
@@ -399,14 +393,7 @@ def generate_tts_pipeline_router(
                     wav_file.seek(0)
                     zip_file.writestr(f"{str(i + 1).zfill(3)}.wav", wav_file.read())
 
-        file_size = os.fstat(temp_file.fileno()).st_size
-        temp_file.seek(0)
-
-        return StreamingResponse(
-            temp_file,
-            headers={"content-length": str(file_size)},
-            media_type="application/zip",
-        )
+        return FileObjectResponse(temp_file, media_type="application/zip")
 
     @router.post(
         "/streaming_synthesis",
@@ -536,7 +523,7 @@ def generate_tts_pipeline_router(
 
     @router.post(
         "/frame_synthesis",
-        response_class=StreamingResponse,
+        response_class=FileObjectResponse,
         responses={
             200: {
                 "content": {
@@ -551,7 +538,7 @@ def generate_tts_pipeline_router(
         style_id: Annotated[StyleId, Query(alias="speaker")],
         temp_file: Annotated[BinaryIO, Depends(get_tempfile)],
         core_version: str | SkipJsonSchema[None] = None,
-    ) -> StreamingResponse:
+    ) -> FileObjectResponse:
         """歌唱音声合成を行います。"""
         version = core_version or LATEST_VERSION
         engine = song_engines.get_song_engine(version)
@@ -563,18 +550,12 @@ def generate_tts_pipeline_router(
         soundfile.write(
             file=temp_file, data=wave, samplerate=query.outputSamplingRate, format="WAV"
         )
-        file_size = os.fstat(temp_file.fileno()).st_size
-        temp_file.seek(0)
 
-        return StreamingResponse(
-            temp_file,
-            headers={"content-length": str(file_size)},
-            media_type="audio/wav",
-        )
+        return FileObjectResponse(temp_file, media_type="audio/wav")
 
     @router.post(
         "/connect_waves",
-        response_class=StreamingResponse,
+        response_class=FileObjectResponse,
         responses={
             200: {
                 "content": {
@@ -587,7 +568,7 @@ def generate_tts_pipeline_router(
     )
     def connect_waves(
         waves: list[str], temp_file: Annotated[BinaryIO, Depends(get_tempfile)]
-    ) -> StreamingResponse:
+    ) -> FileObjectResponse:
         """base64エンコードされたwavデータを一纏めにし、wavファイルで返します。"""
         try:
             waves_nparray, sampling_rate = connect_base64_waves(waves)
@@ -600,14 +581,8 @@ def generate_tts_pipeline_router(
             samplerate=sampling_rate,
             format="WAV",
         )
-        file_size = os.fstat(temp_file.fileno()).st_size
-        temp_file.seek(0)
 
-        return StreamingResponse(
-            temp_file,
-            headers={"content-length": str(file_size)},
-            media_type="audio/wav",
-        )
+        return FileObjectResponse(temp_file, media_type="audio/wav")
 
     @router.post(
         "/validate_kana",
