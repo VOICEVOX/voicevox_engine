@@ -96,6 +96,10 @@ class FrameAudioQuery(BaseModel):
 
     f0: list[float] = Field(description="フレームごとの基本周波数")
     volume: list[float] = Field(description="フレームごとの音量")
+    tension: list[float] = Field(
+        default_factory=lambda data: [0.0] * len(data["f0"]),
+        description="フレームごとのテンション。省略時は全フレームを 0.0 とする。",
+    )
     phonemes: list[FramePhoneme] = Field(description="音素のリスト")
     volumeScale: float = Field(description="全体の音量")
     outputSamplingRate: int = Field(description="音声データの出力サンプリングレート")

@@ -208,21 +208,17 @@ class MockCoreWrapper(CoreWrapper):
         length: int,
         phoneme: NDArray[np.int64],
         note: NDArray[np.int64],
+        initial_noises: NDArray[np.float32],
         style_id: NDArray[np.int64],
     ) -> NDArray[np.float32]:
-        """音素系列・ノート系列・スタイルIDから音高系列を生成する"""
+        """音素系列・ノート系列・スタイルIDから対数音高の差分を生成する"""
         result = []
-        # mockとしての適当な処理。大体MIDIノートに従う周波数になるように調整
+        # MIDI ノートから求めた基本周波数に対する対数比を返す。
         for i in range(length):
             if note[0, i] == -1:
                 result.append(0)
                 continue
-            result.append(
-                (
-                    2 ** ((note[0, i] - 69) / 12)
-                    * (440 + phoneme[0, i] / 10 + style_id)
-                ).item()
-            )
+            result.append(np.log1p((phoneme[0, i] / 10 + style_id) / 440).item())
         return np.array(result, dtype=np.float32)
 
     def predict_sing_volume_forward(
@@ -231,6 +227,8 @@ class MockCoreWrapper(CoreWrapper):
         phoneme: NDArray[np.int64],
         note: NDArray[np.int64],
         f0: NDArray[np.float32],
+        tension: NDArray[np.float32],
+        initial_noises: NDArray[np.float32],
         style_id: NDArray[np.int64],
     ) -> NDArray[np.float32]:
         """音素系列・ノート系列・音高系列・スタイルIDから音量系列を生成する"""
@@ -246,6 +244,7 @@ class MockCoreWrapper(CoreWrapper):
                     * (note[0, i] / 88)
                     * (f0[0, i] / 440)
                     * ((1 / 2) ** style_id)
+                    * (1 + tension[0, i])
                     * 10
                 ).item()
             )
@@ -257,6 +256,7 @@ class MockCoreWrapper(CoreWrapper):
         phoneme: NDArray[np.int64],
         f0: NDArray[np.float32],
         volume: NDArray[np.float32],
+        tension: NDArray[np.float32],
         style_id: NDArray[np.int64],
     ) -> NDArray[np.float32]:
         """入力からダミー音声波形を生成する"""
@@ -264,7 +264,9 @@ class MockCoreWrapper(CoreWrapper):
         result: list[NDArray[np.float32]] = []
         for i in range(length):
             result += [
-                (f0[0, i] / 440) * volume[0, i] * (phoneme[0, i] / 40) + style_id
+                (f0[0, i] / 440) * volume[0, i] * (phoneme[0, i] / 40)
+                + style_id
+                + tension[0, i]
             ] * 256
         return np.array(result, dtype=np.float32)
 

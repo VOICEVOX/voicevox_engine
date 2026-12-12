@@ -333,6 +333,7 @@ class CoreAdapter:
         self,
         phoneme: NDArray[np.int64],
         note: NDArray[np.int64],
+        initial_noises: NDArray[np.float32],
         style_id: StyleId,
     ) -> NDArray[np.float32]:
         """フレームごとの音素・ノートとスタイル ID からフレームごとの音高を求める。"""
@@ -345,6 +346,7 @@ class CoreAdapter:
                 length=phoneme.shape[0],
                 phoneme=phoneme[np.newaxis],
                 note=note[np.newaxis],
+                initial_noises=initial_noises[np.newaxis],
                 style_id=np.array(style_id, dtype=np.int64).reshape(-1),
             )
 
@@ -355,9 +357,11 @@ class CoreAdapter:
         phoneme: NDArray[np.int64],
         note: NDArray[np.int64],
         f0: NDArray[np.float32],
+        tension: NDArray[np.float32],
+        initial_noises: NDArray[np.float32],
         style_id: StyleId,
     ) -> NDArray[np.float32]:
-        """フレームごとの音素・ノート・音高とスタイル ID からフレームごとの音量を求める。"""
+        """フレームごとの音素・ノート・音高・テンションとスタイル ID から音量を求める。"""
         # 「指定スタイルを初期化」「mutexによる安全性」「コア仕様に従う無音付加」「系列長・データ型に関するアダプター」を提供する
         self._assert_style_supports_feature(style_id, "singing_teacher")
         self.initialize_style_id_synthesis(style_id, skip_reinit=True)
@@ -368,6 +372,8 @@ class CoreAdapter:
                 phoneme=phoneme[np.newaxis],
                 note=note[np.newaxis],
                 f0=f0[np.newaxis],
+                tension=tension[np.newaxis],
+                initial_noises=initial_noises[np.newaxis],
                 style_id=np.array(style_id, dtype=np.int64).reshape(-1),
             )
 
@@ -378,9 +384,10 @@ class CoreAdapter:
         phoneme: NDArray[np.int64],
         f0: NDArray[np.float32],
         volume: NDArray[np.float32],
+        tension: NDArray[np.float32],
         style_id: StyleId,
     ) -> tuple[NDArray[np.float32], int]:
-        """フレームごとの音素・音高・音量とスタイル ID から音声波形を求める。"""
+        """フレームごとの音素・音高・音量・テンションとスタイル ID から音声波形を求める。"""
         # 「指定スタイルを初期化」「mutexによる安全性」「系列長・データ型に関するアダプター」を提供する
         self._assert_style_supports_feature(style_id, "frame_decode")
         self.initialize_style_id_synthesis(style_id, skip_reinit=True)
@@ -390,6 +397,7 @@ class CoreAdapter:
                 phoneme=phoneme[np.newaxis],
                 f0=f0[np.newaxis],
                 volume=volume[np.newaxis],
+                tension=tension[np.newaxis],
                 style_id=np.array(style_id, dtype=np.int64).reshape(-1),
             )
         sr_wave = self.default_sampling_rate
