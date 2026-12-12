@@ -1,12 +1,13 @@
 """音声合成機能を提供する API Router"""
 
 import zipfile
-from tempfile import NamedTemporaryFile, TemporaryFile
+from pathlib import Path
+from tempfile import TemporaryFile
 from traceback import print_exception
-from typing import Annotated, Self
+from typing import Annotated, BinaryIO, Self
 
 import soundfile
-from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field
 from pydantic.json_schema import SkipJsonSchema
@@ -48,7 +49,9 @@ from voicevox_engine.tts_pipeline.tts_engine import (
     TTSEngineManager,
 )
 from voicevox_engine.tts_pipeline.wav_stream import encode_wave_stream_as_wav
-from voicevox_engine.utility.file_utility import try_delete_file
+
+from ..dependencies import get_tempdir, get_tempfile
+from ..responses import FileObjectResponse
 
 
 class ParseKanaBadRequest(BaseModel):
@@ -258,7 +261,7 @@ def generate_tts_pipeline_router(
 
     @router.post(
         "/synthesis",
-        response_class=FileResponse,
+        response_class=FileObjectResponse,
         responses={
             200: {
                 "content": {
@@ -272,7 +275,7 @@ def generate_tts_pipeline_router(
     def synthesis(
         query: AudioQuery,
         style_id: Annotated[StyleId, Query(alias="speaker")],
-        background_tasks: BackgroundTasks,
+        temp_file: Annotated[BinaryIO, Depends(get_tempfile)],
         enable_interrogative_upspeak: Annotated[
             bool,
             Query(
@@ -280,20 +283,18 @@ def generate_tts_pipeline_router(
             ),
         ] = True,
         core_version: str | SkipJsonSchema[None] = None,
-    ) -> FileResponse:
+    ) -> FileObjectResponse:
         version = core_version or LATEST_VERSION
         engine = tts_engines.get_tts_engine(version)
         wave = engine.synthesize_wave(
             query, style_id, enable_interrogative_upspeak=enable_interrogative_upspeak
         )
 
-        with NamedTemporaryFile(delete=False) as f:
-            soundfile.write(
-                file=f, data=wave, samplerate=query.outputSamplingRate, format="WAV"
-            )
+        soundfile.write(
+            file=temp_file, data=wave, samplerate=query.outputSamplingRate, format="WAV"
+        )
 
-        background_tasks.add_task(try_delete_file, f.name)
-        return FileResponse(f.name, media_type="audio/wav")
+        return FileObjectResponse(temp_file, media_type="audio/wav")
 
     @router.post(
         "/cancellable_synthesis",
@@ -312,7 +313,7 @@ def generate_tts_pipeline_router(
         query: AudioQuery,
         style_id: Annotated[StyleId, Query(alias="speaker")],
         request: Request,
-        background_tasks: BackgroundTasks,
+        temp_dir: Annotated[Path, Depends(get_tempdir)],
         enable_interrogative_upspeak: bool = True,
         core_version: str | SkipJsonSchema[None] = None,
     ) -> FileResponse:
@@ -329,6 +330,7 @@ def generate_tts_pipeline_router(
                 enable_interrogative_upspeak=enable_interrogative_upspeak,
                 request=request,
                 version=version,
+                output_dir=temp_dir,
             )
         except CancellableEngineInternalError as e:
             print_exception(e)
@@ -337,12 +339,11 @@ def generate_tts_pipeline_router(
         if f_name == "":
             raise HTTPException(status_code=422, detail="不明なバージョンです")
 
-        background_tasks.add_task(try_delete_file, f_name)
         return FileResponse(f_name, media_type="audio/wav")
 
     @router.post(
         "/multi_synthesis",
-        response_class=FileResponse,
+        response_class=FileObjectResponse,
         responses={
             200: {
                 "content": {
@@ -358,7 +359,7 @@ def generate_tts_pipeline_router(
     def multi_synthesis(
         queries: list[AudioQuery],
         style_id: Annotated[StyleId, Query(alias="speaker")],
-        background_tasks: BackgroundTasks,
+        temp_file: Annotated[BinaryIO, Depends(get_tempfile)],
         enable_interrogative_upspeak: Annotated[
             bool,
             Query(
@@ -366,35 +367,33 @@ def generate_tts_pipeline_router(
             ),
         ] = True,
         core_version: str | SkipJsonSchema[None] = None,
-    ) -> FileResponse:
+    ) -> FileObjectResponse:
         version = core_version or LATEST_VERSION
         engine = tts_engines.get_tts_engine(version)
         sampling_rate = queries[0].outputSamplingRate
 
-        with NamedTemporaryFile(delete=False) as f:
-            with zipfile.ZipFile(f, mode="a") as zip_file:
-                for i in range(len(queries)):
-                    if queries[i].outputSamplingRate != sampling_rate:
-                        msg = "サンプリングレートが異なるクエリがあります"
-                        raise HTTPException(status_code=422, detail=msg)
+        with zipfile.ZipFile(temp_file, mode="a") as zip_file:
+            for i in range(len(queries)):
+                if queries[i].outputSamplingRate != sampling_rate:
+                    msg = "サンプリングレートが異なるクエリがあります"
+                    raise HTTPException(status_code=422, detail=msg)
 
-                    with TemporaryFile() as wav_file:
-                        wave = engine.synthesize_wave(
-                            queries[i],
-                            style_id,
-                            enable_interrogative_upspeak=enable_interrogative_upspeak,
-                        )
-                        soundfile.write(
-                            file=wav_file,
-                            data=wave,
-                            samplerate=sampling_rate,
-                            format="WAV",
-                        )
-                        wav_file.seek(0)
-                        zip_file.writestr(f"{str(i + 1).zfill(3)}.wav", wav_file.read())
+                with TemporaryFile() as wav_file:
+                    wave = engine.synthesize_wave(
+                        queries[i],
+                        style_id,
+                        enable_interrogative_upspeak=enable_interrogative_upspeak,
+                    )
+                    soundfile.write(
+                        file=wav_file,
+                        data=wave,
+                        samplerate=sampling_rate,
+                        format="WAV",
+                    )
+                    wav_file.seek(0)
+                    zip_file.writestr(f"{str(i + 1).zfill(3)}.wav", wav_file.read())
 
-        background_tasks.add_task(try_delete_file, f.name)
-        return FileResponse(f.name, media_type="application/zip")
+        return FileObjectResponse(temp_file, media_type="application/zip")
 
     @router.post(
         "/streaming_synthesis",
@@ -524,7 +523,7 @@ def generate_tts_pipeline_router(
 
     @router.post(
         "/frame_synthesis",
-        response_class=FileResponse,
+        response_class=FileObjectResponse,
         responses={
             200: {
                 "content": {
@@ -537,9 +536,9 @@ def generate_tts_pipeline_router(
     def frame_synthesis(
         query: FrameAudioQuery,
         style_id: Annotated[StyleId, Query(alias="speaker")],
-        background_tasks: BackgroundTasks,
+        temp_file: Annotated[BinaryIO, Depends(get_tempfile)],
         core_version: str | SkipJsonSchema[None] = None,
-    ) -> FileResponse:
+    ) -> FileObjectResponse:
         """歌唱音声合成を行います。"""
         version = core_version or LATEST_VERSION
         engine = song_engines.get_song_engine(version)
@@ -548,17 +547,15 @@ def generate_tts_pipeline_router(
         except SongInvalidInputError as e:
             raise HTTPException(status_code=400, detail=str(e)) from e
 
-        with NamedTemporaryFile(delete=False) as f:
-            soundfile.write(
-                file=f, data=wave, samplerate=query.outputSamplingRate, format="WAV"
-            )
+        soundfile.write(
+            file=temp_file, data=wave, samplerate=query.outputSamplingRate, format="WAV"
+        )
 
-        background_tasks.add_task(try_delete_file, f.name)
-        return FileResponse(f.name, media_type="audio/wav")
+        return FileObjectResponse(temp_file, media_type="audio/wav")
 
     @router.post(
         "/connect_waves",
-        response_class=FileResponse,
+        response_class=FileObjectResponse,
         responses={
             200: {
                 "content": {
@@ -570,24 +567,22 @@ def generate_tts_pipeline_router(
         summary="base64エンコードされた複数のwavデータを一つに結合する",
     )
     def connect_waves(
-        waves: list[str], background_tasks: BackgroundTasks
-    ) -> FileResponse:
+        waves: list[str], temp_file: Annotated[BinaryIO, Depends(get_tempfile)]
+    ) -> FileObjectResponse:
         """base64エンコードされたwavデータを一纏めにし、wavファイルで返します。"""
         try:
             waves_nparray, sampling_rate = connect_base64_waves(waves)
         except ConnectBase64WavesException as e:
             raise HTTPException(status_code=422, detail=str(e)) from e
 
-        with NamedTemporaryFile(delete=False) as f:
-            soundfile.write(
-                file=f,
-                data=waves_nparray,
-                samplerate=sampling_rate,
-                format="WAV",
-            )
+        soundfile.write(
+            file=temp_file,
+            data=waves_nparray,
+            samplerate=sampling_rate,
+            format="WAV",
+        )
 
-        background_tasks.add_task(try_delete_file, f.name)
-        return FileResponse(f.name, media_type="audio/wav")
+        return FileObjectResponse(temp_file, media_type="audio/wav")
 
     @router.post(
         "/validate_kana",
