@@ -527,7 +527,11 @@ def generate_tts_pipeline_router(
         engine = song_engines.get_song_engine(version)
         try:
             return engine.create_volume_from_phoneme_and_f0(
-                score, frame_audio_query.phonemes, frame_audio_query.f0, style_id
+                score,
+                frame_audio_query.phonemes,
+                frame_audio_query.f0,
+                frame_audio_query.tension,
+                style_id,
             )
         except SongInvalidInputError as e:
             raise HTTPException(status_code=400, detail=str(e)) from e

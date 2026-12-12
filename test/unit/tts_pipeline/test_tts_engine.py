@@ -322,7 +322,7 @@ def test_mocked_create_volume_from_phoneme_and_f0_output(
     )
     # Outputs
     result = song_engine.create_volume_from_phoneme_and_f0(
-        doremi_srore, phonemes, f0s, StyleId(7)
+        doremi_srore, phonemes, f0s, [0.0] * len(f0s), StyleId(7)
     )
     # Tests
     assert snapshot_json == round_floats(result, round_value=2)

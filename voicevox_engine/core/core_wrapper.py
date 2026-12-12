@@ -548,6 +548,7 @@ _CORE_API_TYPES = {
             POINTER(c_long),
             POINTER(c_float),
             POINTER(c_float),
+            POINTER(c_float),
             POINTER(c_long),
             POINTER(c_float),
         ),
@@ -557,6 +558,7 @@ _CORE_API_TYPES = {
         argtypes=(
             c_int,
             POINTER(c_long),
+            POINTER(c_float),
             POINTER(c_float),
             POINTER(c_float),
             POINTER(c_long),
@@ -989,6 +991,7 @@ class CoreWrapper:
         phoneme: NDArray[np.int64],
         note: NDArray[np.int64],
         f0: NDArray[np.float32],
+        tension: NDArray[np.float32],
         initial_noises: NDArray[np.float32],
         style_id: NDArray[np.int64],
     ) -> NDArray[np.float32]:
@@ -1005,6 +1008,8 @@ class CoreWrapper:
             フレームごとのノート
         f0 : NDArray[np.float32]
             フレームごとの音高
+        tension : NDArray[np.float32]
+            フレームごとのテンション
         style_id : NDArray[np.int64]
             スタイル番号
 
@@ -1021,6 +1026,7 @@ class CoreWrapper:
                     phoneme.ctypes.data_as(POINTER(c_long)),
                     note.ctypes.data_as(POINTER(c_long)),
                     f0.ctypes.data_as(POINTER(c_float)),
+                    tension.ctypes.data_as(POINTER(c_float)),
                     initial_noises.ctypes.data_as(POINTER(c_float)),
                     style_id.ctypes.data_as(POINTER(c_long)),
                     output.ctypes.data_as(POINTER(c_float)),
@@ -1035,6 +1041,7 @@ class CoreWrapper:
         phoneme: NDArray[np.int64],
         f0: NDArray[np.float32],
         volume: NDArray[np.float32],
+        tension: NDArray[np.float32],
         style_id: NDArray[np.int64],
     ) -> NDArray[np.float32]:
         """
@@ -1050,6 +1057,8 @@ class CoreWrapper:
             フレームごとの音高
         volume : NDArray[np.float32]
             フレームごとの音量
+        tension : NDArray[np.float32]
+            フレームごとのテンション
         style_id : NDArray[np.int64]
             スタイル番号
 
@@ -1066,6 +1075,7 @@ class CoreWrapper:
                     phoneme.ctypes.data_as(POINTER(c_long)),
                     f0.ctypes.data_as(POINTER(c_float)),
                     volume.ctypes.data_as(POINTER(c_float)),
+                    tension.ctypes.data_as(POINTER(c_float)),
                     style_id.ctypes.data_as(POINTER(c_long)),
                     output.ctypes.data_as(POINTER(c_float)),
                 )
