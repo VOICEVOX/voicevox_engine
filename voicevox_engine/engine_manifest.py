@@ -37,11 +37,11 @@ class SupportedFeaturesJson:
     interrogative_upspeak: FeatureSupportJson
     synthesis_morphing: FeatureSupportJson
     sing: FeatureSupportJson
+    sing_phoneme_seed: FeatureSupportJson
     manage_library: FeatureSupportJson
     return_resource_url: FeatureSupportJson
     apply_katakana_english: FeatureSupportJson
     streaming_synthesis: FeatureSupportJson
-    sing_phoneme_seed: FeatureSupportJson | None = None
 
 
 @dataclass(frozen=True)
@@ -181,6 +181,5 @@ def load_manifest(manifest_path: Path) -> EngineManifest:
         supported_features={
             key: item["value"]
             for key, item in asdict(manifest.supported_features).items()
-            if item is not None
         },
     )

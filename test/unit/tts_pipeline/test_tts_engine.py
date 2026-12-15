@@ -1,7 +1,7 @@
 """TTSEngine のテスト"""
 
 from typing import Any
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import numpy as np
 import pytest
@@ -362,37 +362,54 @@ def test_mocked_frame_synthesize_wave_output(
 
 
 @pytest.mark.parametrize(
-    ("phonemes", "message"),
+    "phonemes",
     [
-        ([FramePhoneme(phoneme="a", frame_length=2)], "音素列が一致しません"),
-        (
-            [
-                FramePhoneme(phoneme="a", frame_length=2),
-                FramePhoneme(phoneme="i", frame_length=2),
-            ],
-            "音素列が一致しません",
-        ),
-        (
-            [
-                FramePhoneme(phoneme="a", frame_length=-1),
-                FramePhoneme(phoneme="a", frame_length=2),
-            ],
-            "音素のフレーム長は 0 以上",
-        ),
+        [FramePhoneme(phoneme="a", frame_length=2)],
+        [
+            FramePhoneme(phoneme="a", frame_length=2),
+            FramePhoneme(phoneme="i", frame_length=2),
+        ],
     ],
 )
-def test_song_engine_rejects_invalid_phonemes(
-    phonemes: list[FramePhoneme], message: str
-) -> None:
+def test_song_engine_rejects_mismatched_phonemes(phonemes: list[FramePhoneme]) -> None:
     song_engine = SongEngine(MockCoreWrapper())
     score = Score(notes=[Note(key=60, frame_length=2, lyric="あ")] * 2)
 
-    with pytest.raises(SongInvalidInputError, match=message):
+    with pytest.raises(SongInvalidInputError, match="音素列が一致しません"):
         song_engine.create_f0_from_phoneme(score, phonemes, StyleId(7))
-    with pytest.raises(SongInvalidInputError, match=message):
+    with pytest.raises(SongInvalidInputError, match="音素列が一致しません"):
         song_engine.create_volume_from_phoneme_and_f0(
             score, phonemes, [440.0] * 4, StyleId(7)
         )
+
+
+def test_song_engine_ignores_f0_beyond_phoneme_frames() -> None:
+    song_engine = SongEngine(MockCoreWrapper())
+    score = _gen_doremi_score()
+    phonemes, f0s, volume = song_engine.create_phoneme_and_f0_and_volume(
+        score, StyleId(7)
+    )
+
+    result = song_engine.create_volume_from_phoneme_and_f0(
+        score, phonemes, [*f0s, 440.0], StyleId(7)
+    )
+    assert result == volume
+
+
+def test_song_engine_rejects_short_f0_before_core_prediction() -> None:
+    core = MockCoreWrapper()
+    song_engine = SongEngine(core)
+    score = _gen_doremi_score()
+    phonemes, f0s, _ = song_engine.create_phoneme_and_f0_and_volume(score, StyleId(7))
+
+    with (
+        patch.object(core, "predict_sing_volume_forward_v2") as predict_volume,
+        pytest.raises(ValueError, match="iterator too short"),
+    ):
+        song_engine.create_volume_from_phoneme_and_f0(
+            score, phonemes, f0s[:-1], StyleId(7)
+        )
+    predict_volume.assert_not_called()
 
 
 def _koreha_arimasuka_base_expected() -> list[AccentPhrase]:

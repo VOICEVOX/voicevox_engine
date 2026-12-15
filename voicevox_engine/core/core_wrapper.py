@@ -465,6 +465,7 @@ class _CoreApiType:
 
 
 # コアAPIの型情報
+# NOTE: 歌唱推論 V2 の長さと整数配列は CORE の i64 に合わせて c_int64 を使う。Win64 の c_long は 32 ビット。
 _CORE_API_TYPES = {
     # NOTE: initialize 関数には実際には引数があるが、コアのバージョンによって引数が異なるため、意図的に引数の型付けをしない
     "initialize": _CoreApiType(
@@ -649,16 +650,6 @@ def _check_and_type_apis(core_cdll: CDLL) -> dict[str, bool]:
             api_exists[api_name] = False
 
     return api_exists
-
-
-def _validate_sing_input_lengths(
-    length: int,
-    style_id: NDArray[np.int64],
-    *frame_inputs: NDArray[np.int64] | NDArray[np.float32],
-) -> None:
-    if style_id.size == 0 or any(frames.size < length for frames in frame_inputs):
-        msg = "歌唱推論に必要な入力の要素数が不足しています。"
-        raise ValueError(msg)
 
 
 class CoreWrapper:
@@ -941,8 +932,8 @@ class CoreWrapper:
         return output
 
     @property
-    def supports_sing_phoneme_seed(self) -> bool:
-        """音素ごとのシードを使った歌唱推論に対応しているかを返す。"""
+    def has_singing_teacher_v2_api(self) -> bool:
+        """VVM の世代を取得できないため、暫定的に歌唱推論 V2 に必要な C API の有無を返す。"""
         # NOTE: 初期ノイズ生成に対応する前の試用コアにも同名の V2 関数があり、引数が異なる。
         return (
             self.api_exists["generate_initial_noise"]
@@ -952,6 +943,7 @@ class CoreWrapper:
 
     def _assert_legacy_sing_prediction(self) -> None:
         # NOTE: 一部の試用版で従来の音高・音量推論を呼ぶとプロセスが終了する。
+        # TODO: 旧関数が unimplemented! の開発版がある。実装の有無を判定する方法を CORE 側に確認し、判定を見直す。
         if (
             self.api_exists["predict_sing_f0_forward_v2"]
             or self.api_exists["predict_sing_volume_forward_v2"]
@@ -966,7 +958,7 @@ class CoreWrapper:
     ) -> NDArray[np.float32]:
         """シード値とオフセットから初期ノイズを生成する。"""
         if self.api_exists["generate_initial_noise"]:
-            output = np.empty((length,), dtype=np.float32)
+            output = np.zeros((length,), dtype=np.float32)
             self.core.generate_initial_noise(
                 c_size_t(length),
                 c_int32(seed),
@@ -1070,9 +1062,8 @@ class CoreWrapper:
         style_id: NDArray[np.int64],
     ) -> NDArray[np.float32]:
         """音素列・ノート列・初期ノイズから楽譜の音高に対する対数差分を求める。"""
-        if self.supports_sing_phoneme_seed:
-            _validate_sing_input_lengths(length, style_id, phoneme, note, initial_noise)
-            output = np.empty((length,), dtype=np.float32)
+        if self.has_singing_teacher_v2_api:
+            output = np.zeros((length,), dtype=np.float32)
             self.assert_core_success(
                 self.core.predict_sing_f0_forward_v2(
                     c_int64(length),
@@ -1142,11 +1133,8 @@ class CoreWrapper:
         style_id: NDArray[np.int64],
     ) -> NDArray[np.float32]:
         """音素列・ノート列・音高・テンション・初期ノイズから音量を求める。"""
-        if self.supports_sing_phoneme_seed:
-            _validate_sing_input_lengths(
-                length, style_id, phoneme, note, f0, tension, initial_noise
-            )
-            output = np.empty((length,), dtype=np.float32)
+        if self.has_singing_teacher_v2_api:
+            output = np.zeros((length,), dtype=np.float32)
             self.assert_core_success(
                 self.core.predict_sing_volume_forward_v2(
                     c_int64(length),

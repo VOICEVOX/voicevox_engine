@@ -177,16 +177,18 @@ class MockCoreWrapper(CoreWrapper):
         return output
 
     @property
-    def supports_sing_phoneme_seed(self) -> bool:
-        """音素ごとのシードを使った歌唱推論に対応しているかを返す。"""
+    def has_singing_teacher_v2_api(self) -> bool:
+        """歌唱推論 V2 に必要な API がそろっているかを返す。"""
         return True
 
     def generate_initial_noise(
         self, length: int, seed: int, offset: int
     ) -> NDArray[np.float32]:
         """シード値とオフセットを反映したダミーの初期ノイズを生成する。"""
-        generator = np.random.default_rng([seed % 2**32, offset % 2**32])
-        return generator.standard_normal(length, dtype=np.float32)
+        bit_generator = np.random.PCG64(seed % 2**32)
+        bit_generator.advance(offset)
+        generator = np.random.Generator(bit_generator)
+        return generator.uniform(-1.0, 1.0, size=length).astype(np.float32)
 
     def predict_sing_consonant_length_forward(
         self,
@@ -246,13 +248,11 @@ class MockCoreWrapper(CoreWrapper):
         style_id: NDArray[np.int64],
     ) -> NDArray[np.float32]:
         """初期ノイズを反映したダミーの対数音高差を生成する。"""
-        log_f0_difference = np.log(
-            (440.0 + phoneme[0, :length] / 10.0 + style_id[0]) / 440.0
-        ).astype(np.float32)
-        output: NDArray[np.float32] = (
-            log_f0_difference + initial_noise[0, :length] * 0.1
-        )
-        return output
+        result = []
+        for i in range(length):
+            f0_ratio = (440 + phoneme[0, i] / 10 + style_id) / 440
+            result.append((np.log(f0_ratio) + initial_noise[0, i] * 0.1).item())
+        return np.array(result, dtype=np.float32)
 
     def predict_sing_volume_forward(
         self,
@@ -292,7 +292,12 @@ class MockCoreWrapper(CoreWrapper):
     ) -> NDArray[np.float32]:
         """初期ノイズを反映したダミーの音量系列を生成する。"""
         volume = self.predict_sing_volume_forward(length, phoneme, note, f0, style_id)
-        return volume * np.exp(tension[0, :length] + initial_noise[0, :length] * 0.1)
+        result = []
+        for i in range(length):
+            result.append(
+                (volume[i] * np.exp(tension[0, i] + initial_noise[0, i] * 0.1)).item()
+            )
+        return np.array(result, dtype=np.float32)
 
     def sf_decode_forward(
         self,

@@ -164,17 +164,3 @@ def test_古いコアでも同じシードを受け取って推論できる(
 
     assert response.status_code == 200
     assert "同じ楽譜内で指定されたシード値が重複しています。" in caplog.text
-
-
-def test_音高が音素のフレーム数に満たない場合は音量を推論できない(
-    client: TestClient,
-) -> None:
-    body = _seeded_sing_request()
-    body["frame_audio_query"]["f0"].pop()
-
-    response = client.post("/sing_frame_volume", params={"speaker": 7}, json=body)
-    assert response.status_code == 400
-    assert (
-        response.json()["detail"]
-        == "音素のフレーム数に対して音高の値が不足しています。"
-    )

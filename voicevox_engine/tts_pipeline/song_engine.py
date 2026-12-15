@@ -207,28 +207,11 @@ def _calc_phoneme_lengths(
     return phoneme_durations_array
 
 
-def _expand_phonemes_and_keys(
-    phonemes: NDArray[np.int64],
-    phoneme_keys: NDArray[np.int64],
-    phoneme_lengths: NDArray[np.int64],
+def _notes_and_phonemes_to_frame_features(
+    notes: list[Note], phonemes: list[FramePhoneme]
 ) -> tuple[NDArray[np.int64], NDArray[np.int64]]:
-    """音素ごとの音素 ID とキーをフレームごとに展開する。"""
-    if np.any(phoneme_lengths < 0):
-        msg = "音素のフレーム長は 0 以上である必要があります。"
-        raise SongInvalidInputError(msg)
-
-    frame_phonemes = np.repeat(phonemes, phoneme_lengths)
-    frame_keys = np.repeat(phoneme_keys, phoneme_lengths)
-    return frame_phonemes, frame_keys
-
-
-def _score_and_phonemes_to_frame_features(
-    score: Score, phonemes: list[FramePhoneme]
-) -> tuple[NDArray[np.int64], NDArray[np.int64]]:
-    """楽譜と歌声合成用の音素からフレームごとの音素 ID とキーを得る。"""
-    _, _, _, phonemes_from_notes, phoneme_keys, _ = _notes_to_keys_and_phonemes(
-        score.notes
-    )
+    """ノート列と歌声合成用の音素からフレームごとの音素 ID とキーを得る。"""
+    _, _, _, phonemes_from_notes, phoneme_keys, _ = _notes_to_keys_and_phonemes(notes)
     phonemes_array = np.array([Phoneme(p.phoneme).id for p in phonemes], dtype=np.int64)
     phoneme_lengths = np.array([p.frame_length for p in phonemes], dtype=np.int64)
 
@@ -240,7 +223,21 @@ def _score_and_phonemes_to_frame_features(
         )
         raise SongInvalidInputError(msg)
 
-    return _expand_phonemes_and_keys(phonemes_array, phoneme_keys, phoneme_lengths)
+    frame_phonemes = np.repeat(phonemes_array, phoneme_lengths)
+    frame_keys = np.repeat(phoneme_keys, phoneme_lengths)
+    return frame_phonemes, frame_keys
+
+
+def _warn_duplicate_seeds(phonemes: list[FramePhoneme]) -> None:
+    """重複する音素シードがある場合に警告する。"""
+    seed_counts = Counter(p.seeding.seed for p in phonemes if p.seeding is not None)
+    duplicate_seeds = sorted(seed for seed, count in seed_counts.items() if count > 1)
+    # TODO: 同じ楽譜内のシード値の重複をエラーにするか検討する。
+    if len(duplicate_seeds) != 0:
+        logging.getLogger(__name__).warning(
+            "同じ楽譜内で指定されたシード値が重複しています。シード値は %s です。",
+            duplicate_seeds,
+        )
 
 
 class SongEngine:
@@ -260,32 +257,14 @@ class SongEngine:
         """合成時に各デバイスが利用可能か否かの一覧を取得する。"""
         return self._core.supported_devices
 
-    @property
-    def supports_sing_phoneme_seed(self) -> bool:
-        """音素ごとのシードを使った歌唱推論に対応しているかを返す。"""
-        return self._core.supports_sing_phoneme_seed
-
-    def _warn_duplicate_seeds(self, phonemes: list[FramePhoneme]) -> None:
-        """重複する音素シードがある場合に警告する。"""
-        seed_counts = Counter(p.seeding.seed for p in phonemes if p.seeding is not None)
-        duplicate_seeds = sorted(
-            seed for seed, count in seed_counts.items() if count > 1
-        )
-        # TODO: 同じ楽譜内のシード値の重複をエラーにするか検討する。
-        if len(duplicate_seeds) != 0:
-            logging.getLogger(__name__).warning(
-                "同じ楽譜内で指定されたシード値が重複しています。シード値は %s です。",
-                duplicate_seeds,
-            )
-
     def _generate_initial_noise(
         self, phonemes: list[FramePhoneme]
     ) -> NDArray[np.float32] | None:
         """音素ごとのシード設定からフレームごとの初期ノイズを生成する。"""
-        if not self.supports_sing_phoneme_seed:
+        if not self._core.supports_sing_phoneme_seed:
             return None
 
-        noise = np.empty(
+        noise = np.zeros(
             sum(phoneme.frame_length for phoneme in phonemes), dtype=np.float32
         )
         start = 0
@@ -327,16 +306,15 @@ class SongEngine:
         phoneme_lengths = _calc_phoneme_lengths(consonant_lengths, note_lengths_array)
 
         # 時間スケールを変更する（音素 → フレーム）
-        frame_phonemes, frame_keys = _expand_phonemes_and_keys(
-            phonemes_array, phoneme_keys_array, phoneme_lengths
-        )
+        frame_phonemes = np.repeat(phonemes_array, phoneme_lengths)
+        frame_keys = np.repeat(phoneme_keys_array, phoneme_lengths)
 
         seedings: list[Seeding | None] = (
             [
                 Seeding(seed=seed)
                 for seed in sample(range(-(2**31), 2**31), len(phonemes_array))
             ]
-            if self.supports_sing_phoneme_seed
+            if self._core.supports_sing_phoneme_seed
             else [None] * len(phonemes_array)
         )
         phoneme_data_list = [
@@ -376,10 +354,10 @@ class SongEngine:
         style_id: StyleId,
     ) -> list[float]:
         """歌声合成用の音素・スタイルIDに基づいて基本周波数を生成する"""
-        frame_phonemes, frame_keys = _score_and_phonemes_to_frame_features(
-            score, phonemes
+        frame_phonemes, frame_keys = _notes_and_phonemes_to_frame_features(
+            score.notes, phonemes
         )
-        self._warn_duplicate_seeds(phonemes)
+        _warn_duplicate_seeds(phonemes)
         initial_noise = self._generate_initial_noise(phonemes)
 
         # コアを用いて音高を生成する
@@ -400,15 +378,12 @@ class SongEngine:
         style_id: StyleId,
     ) -> list[float]:
         """歌声合成用の音素・音高・スタイルIDに基づいて音量を生成する"""
-        frame_phonemes, frame_keys = _score_and_phonemes_to_frame_features(
-            score, phonemes
+        frame_phonemes, frame_keys = _notes_and_phonemes_to_frame_features(
+            score.notes, phonemes
         )
-        if len(f0s) < frame_phonemes.size:
-            msg = "音素のフレーム数に対して音高の値が不足しています。"
-            raise SongInvalidInputError(msg)
+        f0_array = np.fromiter(f0s, dtype=np.float32, count=frame_phonemes.size)
 
-        self._warn_duplicate_seeds(phonemes)
-        f0_array = np.array(f0s, dtype=np.float32)
+        _warn_duplicate_seeds(phonemes)
         initial_noise = self._generate_initial_noise(phonemes)
 
         # コアを用いて音量を生成する
