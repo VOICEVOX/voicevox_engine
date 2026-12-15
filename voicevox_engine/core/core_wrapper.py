@@ -941,18 +941,6 @@ class CoreWrapper:
             and self.api_exists["predict_sing_volume_forward_v2"]
         )
 
-    def _assert_legacy_sing_prediction(self) -> None:
-        # NOTE: 一部の試用版で従来の音高・音量推論を呼ぶとプロセスが終了する。
-        # TODO: 旧関数が unimplemented! の開発版がある。実装の有無を判定する方法を CORE 側に確認し、判定を見直す。
-        if (
-            self.api_exists["predict_sing_f0_forward_v2"]
-            or self.api_exists["predict_sing_volume_forward_v2"]
-        ):
-            msg = (
-                "このバージョンのコアは従来の歌唱用音高・音量の推論に対応していません。"
-            )
-            raise CoreError(msg)
-
     def generate_initial_noise(
         self, length: int, seed: int, offset: int
     ) -> NDArray[np.float32]:
@@ -1038,7 +1026,6 @@ class CoreWrapper:
         output : NDArray[np.float32]
             フレームごとの音高
         """
-        self._assert_legacy_sing_prediction()
         if self.api_exists["predict_sing_f0_forward"]:
             output = np.zeros((length,), dtype=np.float32)
             self.assert_core_success(
@@ -1106,7 +1093,6 @@ class CoreWrapper:
         output : NDArray[np.float32]
             フレームごとの音量
         """
-        self._assert_legacy_sing_prediction()
         if self.api_exists["predict_sing_volume_forward"]:
             output = np.zeros((length,), dtype=np.float32)
             self.assert_core_success(

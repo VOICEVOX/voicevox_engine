@@ -29,29 +29,25 @@ def _mock_core_apis(*names: str) -> tuple[CoreWrapper, Mock]:
 
 
 @pytest.mark.parametrize("missing_api", _SINGING_TEACHER_V2_APIS)
-def test_rejects_incompatible_singing_apis(missing_api: str) -> None:
+def test_legacy_singing_apis_are_available_without_singing_teacher_v2(
+    missing_api: str,
+) -> None:
     core, apis = _mock_core_apis(
         "predict_sing_f0_forward",
         "predict_sing_volume_forward",
         *(name for name in _SINGING_TEACHER_V2_APIS if name != missing_api),
     )
+    apis.predict_sing_f0_forward.return_value = True
+    apis.predict_sing_volume_forward.return_value = True
     frames_int = np.zeros((1, 1), dtype=np.int64)
     frames_float = np.zeros((1, 1), dtype=np.float32)
     style_id = np.array([7], dtype=np.int64)
 
     assert not core.has_singing_teacher_v2_api
-    with pytest.raises(
-        CoreError, match="従来の歌唱用音高・音量の推論に対応していません"
-    ):
-        core.predict_sing_f0_forward(1, frames_int, frames_int, style_id)
-    with pytest.raises(
-        CoreError, match="従来の歌唱用音高・音量の推論に対応していません"
-    ):
-        core.predict_sing_volume_forward(
-            1, frames_int, frames_int, frames_float, style_id
-        )
-    apis.predict_sing_f0_forward.assert_not_called()
-    apis.predict_sing_volume_forward.assert_not_called()
+    core.predict_sing_f0_forward(1, frames_int, frames_int, style_id)
+    core.predict_sing_volume_forward(1, frames_int, frames_int, frames_float, style_id)
+    apis.predict_sing_f0_forward.assert_called_once()
+    apis.predict_sing_volume_forward.assert_called_once()
 
 
 def test_generate_initial_noise_uses_signed_seed_and_offset() -> None:
