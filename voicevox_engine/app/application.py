@@ -104,8 +104,7 @@ def generate_app(
     app.include_router(generate_user_dict_router(user_dict, verify_mutability_allowed))
     engine_manifest = engine_manifest.model_copy(deep=True)
     engine_manifest.supported_features.sing_phoneme_seed = (
-        engine_manifest.supported_features.sing_phoneme_seed is not False
-        and len(song_engines.versions()) > 0
+        len(song_engines.versions()) > 0
         and song_engines.get_song_engine(LATEST_VERSION).supports_sing_phoneme_seed
     )
     app.include_router(generate_engine_info_router(core_version_list, engine_manifest))

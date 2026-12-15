@@ -265,10 +265,8 @@ class SongEngine:
         """音素ごとのシードを使った歌唱推論に対応しているかを返す。"""
         return self._core.supports_sing_phoneme_seed
 
-    def _generate_initial_noise(
-        self, phonemes: list[FramePhoneme]
-    ) -> NDArray[np.float32] | None:
-        """音素ごとのシード設定からフレームごとの初期ノイズを生成する。"""
+    def _warn_duplicate_seeds(self, phonemes: list[FramePhoneme]) -> None:
+        """重複する音素シードがある場合に警告する。"""
         seed_counts = Counter(p.seeding.seed for p in phonemes if p.seeding is not None)
         duplicate_seeds = sorted(
             seed for seed, count in seed_counts.items() if count > 1
@@ -280,6 +278,10 @@ class SongEngine:
                 duplicate_seeds,
             )
 
+    def _generate_initial_noise(
+        self, phonemes: list[FramePhoneme]
+    ) -> NDArray[np.float32] | None:
+        """音素ごとのシード設定からフレームごとの初期ノイズを生成する。"""
         if not self.supports_sing_phoneme_seed:
             return None
 
@@ -377,6 +379,7 @@ class SongEngine:
         frame_phonemes, frame_keys = _score_and_phonemes_to_frame_features(
             score, phonemes
         )
+        self._warn_duplicate_seeds(phonemes)
         initial_noise = self._generate_initial_noise(phonemes)
 
         # コアを用いて音高を生成する
@@ -404,6 +407,7 @@ class SongEngine:
             msg = "音素のフレーム数に対して音高の値が不足しています。"
             raise SongInvalidInputError(msg)
 
+        self._warn_duplicate_seeds(phonemes)
         f0_array = np.array(f0s, dtype=np.float32)
         initial_noise = self._generate_initial_noise(phonemes)
 

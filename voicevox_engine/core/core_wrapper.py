@@ -951,7 +951,7 @@ class CoreWrapper:
         )
 
     def _assert_legacy_sing_prediction(self) -> None:
-        # NOTE: V2 のコアで従来の音高・音量の関数を呼ぶとプロセスが終了する。
+        # NOTE: 一部の試用版で従来の音高・音量推論を呼ぶとプロセスが終了する。
         if (
             self.api_exists["predict_sing_f0_forward_v2"]
             or self.api_exists["predict_sing_volume_forward_v2"]

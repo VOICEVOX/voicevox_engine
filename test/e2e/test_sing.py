@@ -68,7 +68,7 @@ def _seeded_sing_request() -> dict[str, Any]:
 
 
 def test_歌唱クエリのシードを再送すると音高と音量を再現できる(
-    client: TestClient,
+    client: TestClient, caplog: pytest.LogCaptureFixture
 ) -> None:
     body = _seeded_sing_request()
     response = client.post(
@@ -76,6 +76,7 @@ def test_歌唱クエリのシードを再送すると音高と音量を再現�
     )
     assert response.status_code == 200
     query = response.json()
+    assert "同じ楽譜内で指定されたシード値が重複しています。" not in caplog.text
 
     seedings = [phoneme["seeding"] for phoneme in query["phonemes"]]
     assert all(-(2**31) <= seeding["seed"] < 2**31 for seeding in seedings)
@@ -127,8 +128,9 @@ def test_シードの省略とnullを補完して推論できる(
     assert response.json() == baseline.json()
 
 
+@pytest.mark.parametrize("feature", ["f0", "volume"])
 def test_オフセットの異なる同じシードを警告して指定値で推論する(
-    client: TestClient, caplog: pytest.LogCaptureFixture
+    client: TestClient, caplog: pytest.LogCaptureFixture, feature: str
 ) -> None:
     body = _seeded_sing_request()
     body["frame_audio_query"]["phonemes"][2]["seeding"] = {"seed": -11, "offset": -1}
@@ -138,7 +140,9 @@ def test_オフセットの異なる同じシードを警告して指定値で�
         "generate_initial_noise",
         wraps=MockCoreWrapper().generate_initial_noise,
     ) as generate_initial_noise:
-        response = client.post("/sing_frame_f0", params={"speaker": 7}, json=body)
+        response = client.post(
+            f"/sing_frame_{feature}", params={"speaker": 7}, json=body
+        )
 
     assert response.status_code == 200
     assert generate_initial_noise.call_args_list == [
@@ -146,6 +150,19 @@ def test_オフセットの異なる同じシードを警告して指定値で�
         call(3, -11, 0),
         call(3, -11, -1),
     ]
+    assert "同じ楽譜内で指定されたシード値が重複しています。" in caplog.text
+
+
+@pytest.mark.usefixtures("without_sing_phoneme_seed")
+def test_古いコアでも同じシードを受け取って推論できる(
+    client: TestClient, caplog: pytest.LogCaptureFixture
+) -> None:
+    body = _seeded_sing_request()
+    body["frame_audio_query"]["phonemes"][2]["seeding"] = {"seed": -11}
+
+    response = client.post("/sing_frame_f0", params={"speaker": 7}, json=body)
+
+    assert response.status_code == 200
     assert "同じ楽譜内で指定されたシード値が重複しています。" in caplog.text
 
 
