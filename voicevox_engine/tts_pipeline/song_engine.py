@@ -1,5 +1,8 @@
 """歌声音声合成エンジン"""
 
+import logging
+from collections import Counter
+from random import randint, sample
 from typing import Any, Final, Literal
 
 import numpy as np
@@ -17,6 +20,7 @@ from .model import (
     Note,
     NoteId,
     Score,
+    Seeding,
 )
 from .mora_mapping import mora_kana_to_mora_phonemes
 from .phoneme import Phoneme
@@ -203,6 +207,42 @@ def _calc_phoneme_lengths(
     return phoneme_durations_array
 
 
+def _expand_phonemes_and_keys(
+    phonemes: NDArray[np.int64],
+    phoneme_keys: NDArray[np.int64],
+    phoneme_lengths: NDArray[np.int64],
+) -> tuple[NDArray[np.int64], NDArray[np.int64]]:
+    """音素ごとの音素 ID とキーをフレームごとに展開する。"""
+    if np.any(phoneme_lengths < 0):
+        msg = "音素のフレーム長は 0 以上である必要があります。"
+        raise SongInvalidInputError(msg)
+
+    frame_phonemes = np.repeat(phonemes, phoneme_lengths)
+    frame_keys = np.repeat(phoneme_keys, phoneme_lengths)
+    return frame_phonemes, frame_keys
+
+
+def _score_and_phonemes_to_frame_features(
+    score: Score, phonemes: list[FramePhoneme]
+) -> tuple[NDArray[np.int64], NDArray[np.int64]]:
+    """楽譜と歌声合成用の音素からフレームごとの音素 ID とキーを得る。"""
+    _, _, _, phonemes_from_notes, phoneme_keys, _ = _notes_to_keys_and_phonemes(
+        score.notes
+    )
+    phonemes_array = np.array([Phoneme(p.phoneme).id for p in phonemes], dtype=np.int64)
+    phoneme_lengths = np.array([p.frame_length for p in phonemes], dtype=np.int64)
+
+    # notesから生成した音素系列と、FrameAudioQueryが持つ音素系列が一致しているか確認
+    # この確認によって、phoneme_keysが使用可能かを間接的に確認する
+    if not np.array_equal(phonemes_array, phonemes_from_notes):
+        msg = (
+            "Scoreから抽出した音素列とFrameAudioQueryから抽出した音素列が一致しません。"
+        )
+        raise SongInvalidInputError(msg)
+
+    return _expand_phonemes_and_keys(phonemes_array, phoneme_keys, phoneme_lengths)
+
+
 class SongEngine:
     """音声合成器（core）の管理/実行/プロキシと音声合成フロー"""
 
@@ -219,6 +259,45 @@ class SongEngine:
     def supported_devices(self) -> DeviceSupport | None:
         """合成時に各デバイスが利用可能か否かの一覧を取得する。"""
         return self._core.supported_devices
+
+    @property
+    def supports_sing_phoneme_seed(self) -> bool:
+        """音素ごとのシードを使った歌唱推論に対応しているかを返す。"""
+        return self._core.supports_sing_phoneme_seed
+
+    def _generate_initial_noise(
+        self, phonemes: list[FramePhoneme]
+    ) -> NDArray[np.float32] | None:
+        """音素ごとのシード設定からフレームごとの初期ノイズを生成する。"""
+        seed_counts = Counter(p.seeding.seed for p in phonemes if p.seeding is not None)
+        duplicate_seeds = sorted(
+            seed for seed, count in seed_counts.items() if count > 1
+        )
+        # TODO: 同じ楽譜内のシード値の重複をエラーにするか検討する。
+        if len(duplicate_seeds) != 0:
+            logging.getLogger(__name__).warning(
+                "同じ楽譜内で指定されたシード値が重複しています。シード値は %s です。",
+                duplicate_seeds,
+            )
+
+        if not self.supports_sing_phoneme_seed:
+            return None
+
+        noise = np.empty(
+            sum(phoneme.frame_length for phoneme in phonemes), dtype=np.float32
+        )
+        start = 0
+        for phoneme in phonemes:
+            seeding = phoneme.seeding
+            if seeding is None:
+                seeding = Seeding(seed=randint(-(2**31), 2**31 - 1))
+
+            end = start + phoneme.frame_length
+            noise[start:end] = self._core.generate_initial_noise(
+                phoneme.frame_length, seeding.seed, seeding.offset
+            )
+            start = end
+        return noise
 
     def create_phoneme_and_f0_and_volume(
         self,
@@ -246,33 +325,41 @@ class SongEngine:
         phoneme_lengths = _calc_phoneme_lengths(consonant_lengths, note_lengths_array)
 
         # 時間スケールを変更する（音素 → フレーム）
-        frame_phonemes = np.repeat(phonemes_array, phoneme_lengths)
-        frame_keys = np.repeat(phoneme_keys_array, phoneme_lengths)
-
-        # コアを用いて音高を生成する
-        f0s = self._core.safe_predict_sing_f0_forward(
-            frame_phonemes, frame_keys, style_id
+        frame_phonemes, frame_keys = _expand_phonemes_and_keys(
+            phonemes_array, phoneme_keys_array, phoneme_lengths
         )
 
-        # コアを用いて音量を生成する
-        # FIXME: 変数名のsいらない？
-        volumes = self._core.safe_predict_sing_volume_forward(
-            frame_phonemes, frame_keys, f0s, style_id
+        seedings: list[Seeding | None] = (
+            [
+                Seeding(seed=seed)
+                for seed in sample(range(-(2**31), 2**31), len(phonemes_array))
+            ]
+            if self.supports_sing_phoneme_seed
+            else [None] * len(phonemes_array)
         )
-
         phoneme_data_list = [
             FramePhoneme(
                 phoneme=Phoneme._PHONEME_LIST[phoneme_id],
                 frame_length=phoneme_duration,
                 note_id=phoneme_note_id,
-                # TODO: コアがシード値に対応したら、ここで実際のシード値を生成する
-                # ref: https://github.com/VOICEVOX/voicevox_engine/issues/1867
-                seeding=None,
+                seeding=seeding,
             )
-            for phoneme_id, phoneme_duration, phoneme_note_id in zip(
-                phonemes_array, phoneme_lengths, phoneme_note_ids, strict=True
+            for phoneme_id, phoneme_duration, phoneme_note_id, seeding in zip(
+                phonemes_array, phoneme_lengths, phoneme_note_ids, seedings, strict=True
             )
         ]
+        initial_noise = self._generate_initial_noise(phoneme_data_list)
+
+        # コアを用いて音高を生成する
+        f0s = self._core.safe_predict_sing_f0_forward(
+            frame_phonemes, frame_keys, initial_noise, style_id
+        )
+
+        # コアを用いて音量を生成する
+        # FIXME: 変数名のsいらない？
+        volumes = self._core.safe_predict_sing_volume_forward(
+            frame_phonemes, frame_keys, f0s, initial_noise, style_id
+        )
 
         # mypyの型チェックを通すために明示的に型を付ける
         f0_list: list[float] = f0s.tolist()
@@ -287,42 +374,14 @@ class SongEngine:
         style_id: StyleId,
     ) -> list[float]:
         """歌声合成用の音素・スタイルIDに基づいて基本周波数を生成する"""
-        notes = score.notes
-
-        (
-            _,
-            _,
-            _,
-            phonemes_array_from_notes,
-            phoneme_keys_array,
-            _,
-        ) = _notes_to_keys_and_phonemes(notes)
-
-        phonemes_array = np.array(
-            [Phoneme(p.phoneme).id for p in phonemes], dtype=np.int64
+        frame_phonemes, frame_keys = _score_and_phonemes_to_frame_features(
+            score, phonemes
         )
-        phoneme_lengths = np.array([p.frame_length for p in phonemes], dtype=np.int64)
-
-        # notesから生成した音素系列と、FrameAudioQueryが持つ音素系列が一致しているか確認
-        # この確認によって、phoneme_keys_arrayが使用可能かを間接的に確認する
-        try:
-            all_equals = np.all(phonemes_array == phonemes_array_from_notes)
-        except ValueError:
-            # 長さが異なる場合はValueErrorが発生するので、Falseとする
-            # mypyを通すためにnp.bool_でラップする
-            all_equals = np.bool_(False)
-
-        if not all_equals:
-            msg = "Scoreから抽出した音素列とFrameAudioQueryから抽出した音素列が一致しません。"
-            raise SongInvalidInputError(msg)
-
-        # 時間スケールを変更する（音素 → フレーム）
-        frame_phonemes = np.repeat(phonemes_array, phoneme_lengths)
-        frame_keys = np.repeat(phoneme_keys_array, phoneme_lengths)
+        initial_noise = self._generate_initial_noise(phonemes)
 
         # コアを用いて音高を生成する
         f0s = self._core.safe_predict_sing_f0_forward(
-            frame_phonemes, frame_keys, style_id
+            frame_phonemes, frame_keys, initial_noise, style_id
         )
 
         # mypyの型チェックを通すために明示的に型を付ける
@@ -338,43 +397,19 @@ class SongEngine:
         style_id: StyleId,
     ) -> list[float]:
         """歌声合成用の音素・音高・スタイルIDに基づいて音量を生成する"""
-        notes = score.notes
-
-        (
-            _,
-            _,
-            _,
-            phonemes_array_from_notes,
-            phoneme_keys_array,
-            _,
-        ) = _notes_to_keys_and_phonemes(notes)
-
-        phonemes_array = np.array(
-            [Phoneme(p.phoneme).id for p in phonemes], dtype=np.int64
+        frame_phonemes, frame_keys = _score_and_phonemes_to_frame_features(
+            score, phonemes
         )
-        phoneme_lengths = np.array([p.frame_length for p in phonemes], dtype=np.int64)
-        f0_array = np.array(f0s, dtype=np.float32)
-
-        # notesから生成した音素系列と、FrameAudioQueryが持つ音素系列が一致しているか確認
-        # この確認によって、phoneme_keys_arrayが使用可能かを間接的に確認する
-        try:
-            all_equals = np.all(phonemes_array == phonemes_array_from_notes)
-        except ValueError:
-            # 長さが異なる場合はValueErrorが発生するので、Falseとする
-            # mypyを通すためにnp.bool_でラップする
-            all_equals = np.bool_(False)
-
-        if not all_equals:
-            msg = "Scoreから抽出した音素列とFrameAudioQueryから抽出した音素列が一致しません。"
+        if len(f0s) < frame_phonemes.size:
+            msg = "音素のフレーム数に対して音高の値が不足しています。"
             raise SongInvalidInputError(msg)
 
-        # 時間スケールを変更する（音素 → フレーム）
-        frame_phonemes = np.repeat(phonemes_array, phoneme_lengths)
-        frame_keys = np.repeat(phoneme_keys_array, phoneme_lengths)
+        f0_array = np.array(f0s, dtype=np.float32)
+        initial_noise = self._generate_initial_noise(phonemes)
 
         # コアを用いて音量を生成する
         volumes = self._core.safe_predict_sing_volume_forward(
-            frame_phonemes, frame_keys, f0_array, style_id
+            frame_phonemes, frame_keys, f0_array, initial_noise, style_id
         )
 
         # mypyの型チェックを通すために明示的に型を付ける

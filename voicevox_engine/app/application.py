@@ -31,7 +31,7 @@ from voicevox_engine.preset.preset_manager import PresetManager
 from voicevox_engine.resource_manager import ResourceManager
 from voicevox_engine.setting.model import CorsPolicyMode
 from voicevox_engine.setting.setting_manager import SettingHandler
-from voicevox_engine.tts_pipeline.song_engine import SongEngineManager
+from voicevox_engine.tts_pipeline.song_engine import LATEST_VERSION, SongEngineManager
 from voicevox_engine.tts_pipeline.tts_engine import TTSEngineManager
 from voicevox_engine.user_dict.user_dict_manager import UserDictionary
 from voicevox_engine.utility.path_utility import engine_root
@@ -102,6 +102,12 @@ def generate_app(
             generate_library_router(library_manager, verify_mutability_allowed)
         )
     app.include_router(generate_user_dict_router(user_dict, verify_mutability_allowed))
+    engine_manifest = engine_manifest.model_copy(deep=True)
+    engine_manifest.supported_features.sing_phoneme_seed = (
+        engine_manifest.supported_features.sing_phoneme_seed is not False
+        and len(song_engines.versions()) > 0
+        and song_engines.get_song_engine(LATEST_VERSION).supports_sing_phoneme_seed
+    )
     app.include_router(generate_engine_info_router(core_version_list, engine_manifest))
     app.include_router(
         generate_setting_router(

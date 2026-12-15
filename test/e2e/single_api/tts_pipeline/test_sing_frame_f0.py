@@ -1,11 +1,13 @@
 """/sing_frame_f0 API のテスト。"""
 
+import pytest
 from fastapi.testclient import TestClient
 from syrupy.assertion import SnapshotAssertion
 
 from test.utility import round_floats
 
 
+@pytest.mark.usefixtures("without_sing_phoneme_seed")
 def test_post_sing_frame_f0_200(
     client: TestClient, snapshot_json: SnapshotAssertion
 ) -> None:

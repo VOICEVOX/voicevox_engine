@@ -4,6 +4,14 @@ import pytest
 from syrupy.assertion import SnapshotAssertion
 from syrupy.extensions.json import JSONSnapshotExtension
 
+from voicevox_engine.dev.core.mock import MockCoreWrapper
+
+
+@pytest.fixture
+def without_sing_phoneme_seed(monkeypatch: pytest.MonkeyPatch) -> None:
+    """歌唱のシードに対応していないコアを模擬する。"""
+    monkeypatch.setattr(MockCoreWrapper, "supports_sing_phoneme_seed", False)
+
 
 @pytest.fixture
 def snapshot_json(snapshot: SnapshotAssertion) -> SnapshotAssertion:

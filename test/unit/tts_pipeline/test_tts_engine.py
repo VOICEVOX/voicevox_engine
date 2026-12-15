@@ -4,6 +4,7 @@ from typing import Any
 from unittest.mock import MagicMock
 
 import numpy as np
+import pytest
 from syrupy.assertion import SnapshotAssertion
 
 from test.unit.tts_pipeline.tts_utils import gen_mora, sec
@@ -14,12 +15,14 @@ from voicevox_engine.model import AudioQuery
 from voicevox_engine.tts_pipeline.model import (
     AccentPhrase,
     FrameAudioQuery,
+    FramePhoneme,
     Mora,
     Note,
     Score,
 )
 from voicevox_engine.tts_pipeline.song_engine import (
     SongEngine,
+    SongInvalidInputError,
 )
 from voicevox_engine.tts_pipeline.tts_engine import (
     TTSEngine,
@@ -294,6 +297,7 @@ def test_mocked_synthesize_wave_stream_output(snapshot_json: SnapshotAssertion) 
     assert snapshot_json == summarize_big_ndarray(round_floats(result, round_value=2))
 
 
+@pytest.mark.usefixtures("without_sing_phoneme_seed")
 def test_mocked_create_phoneme_and_f0_and_volume_output(
     snapshot_json: SnapshotAssertion,
 ) -> None:
@@ -309,6 +313,7 @@ def test_mocked_create_phoneme_and_f0_and_volume_output(
     )
 
 
+@pytest.mark.usefixtures("without_sing_phoneme_seed")
 def test_mocked_create_volume_from_phoneme_and_f0_output(
     snapshot_json: SnapshotAssertion,
 ) -> None:
@@ -328,6 +333,7 @@ def test_mocked_create_volume_from_phoneme_and_f0_output(
     assert snapshot_json == round_floats(result, round_value=2)
 
 
+@pytest.mark.usefixtures("without_sing_phoneme_seed")
 def test_mocked_frame_synthesize_wave_output(
     snapshot_json: SnapshotAssertion,
 ) -> None:
@@ -353,6 +359,40 @@ def test_mocked_frame_synthesize_wave_output(
     assert snapshot_json(name="wave") == round_floats(
         result_wave.tolist(), round_value=2
     )
+
+
+@pytest.mark.parametrize(
+    ("phonemes", "message"),
+    [
+        ([FramePhoneme(phoneme="a", frame_length=2)], "音素列が一致しません"),
+        (
+            [
+                FramePhoneme(phoneme="a", frame_length=2),
+                FramePhoneme(phoneme="i", frame_length=2),
+            ],
+            "音素列が一致しません",
+        ),
+        (
+            [
+                FramePhoneme(phoneme="a", frame_length=-1),
+                FramePhoneme(phoneme="a", frame_length=2),
+            ],
+            "音素のフレーム長は 0 以上",
+        ),
+    ],
+)
+def test_song_engine_rejects_invalid_phonemes(
+    phonemes: list[FramePhoneme], message: str
+) -> None:
+    song_engine = SongEngine(MockCoreWrapper())
+    score = Score(notes=[Note(key=60, frame_length=2, lyric="あ")] * 2)
+
+    with pytest.raises(SongInvalidInputError, match=message):
+        song_engine.create_f0_from_phoneme(score, phonemes, StyleId(7))
+    with pytest.raises(SongInvalidInputError, match=message):
+        song_engine.create_volume_from_phoneme_and_f0(
+            score, phonemes, [440.0] * 4, StyleId(7)
+        )
 
 
 def _koreha_arimasuka_base_expected() -> list[AccentPhrase]:

@@ -176,6 +176,18 @@ class MockCoreWrapper(CoreWrapper):
             output[i * 256 : (i + 1) * 256] = audio_feature[i, 0]
         return output
 
+    @property
+    def supports_sing_phoneme_seed(self) -> bool:
+        """音素ごとのシードを使った歌唱推論に対応しているかを返す。"""
+        return True
+
+    def generate_initial_noise(
+        self, length: int, seed: int, offset: int
+    ) -> NDArray[np.float32]:
+        """シード値とオフセットを反映したダミーの初期ノイズを生成する。"""
+        generator = np.random.default_rng([seed % 2**32, offset % 2**32])
+        return generator.standard_normal(length, dtype=np.float32)
+
     def predict_sing_consonant_length_forward(
         self,
         length: int,
@@ -225,6 +237,23 @@ class MockCoreWrapper(CoreWrapper):
             )
         return np.array(result, dtype=np.float32)
 
+    def predict_sing_f0_forward_v2(
+        self,
+        length: int,
+        phoneme: NDArray[np.int64],
+        note: NDArray[np.int64],
+        initial_noise: NDArray[np.float32],
+        style_id: NDArray[np.int64],
+    ) -> NDArray[np.float32]:
+        """初期ノイズを反映したダミーの対数音高差を生成する。"""
+        log_f0_difference = np.log(
+            (440.0 + phoneme[0, :length] / 10.0 + style_id[0]) / 440.0
+        ).astype(np.float32)
+        output: NDArray[np.float32] = (
+            log_f0_difference + initial_noise[0, :length] * 0.1
+        )
+        return output
+
     def predict_sing_volume_forward(
         self,
         length: int,
@@ -250,6 +279,20 @@ class MockCoreWrapper(CoreWrapper):
                 ).item()
             )
         return np.array(result, dtype=np.float32)
+
+    def predict_sing_volume_forward_v2(
+        self,
+        length: int,
+        phoneme: NDArray[np.int64],
+        note: NDArray[np.int64],
+        f0: NDArray[np.float32],
+        tension: NDArray[np.float32],
+        initial_noise: NDArray[np.float32],
+        style_id: NDArray[np.int64],
+    ) -> NDArray[np.float32]:
+        """初期ノイズを反映したダミーの音量系列を生成する。"""
+        volume = self.predict_sing_volume_forward(length, phoneme, note, f0, style_id)
+        return volume * np.exp(tension[0, :length] + initial_noise[0, :length] * 0.1)
 
     def sf_decode_forward(
         self,
