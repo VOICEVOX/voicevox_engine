@@ -295,7 +295,7 @@ def test_mocked_synthesize_wave_stream_output(snapshot_json: SnapshotAssertion) 
     assert snapshot_json == summarize_big_ndarray(round_floats(result, round_value=2))
 
 
-@pytest.mark.usefixtures("without_sing_phoneme_seed")
+@pytest.mark.usefixtures("fixed_sing_phoneme_seeds")
 def test_mocked_create_phoneme_and_f0_and_volume_output(
     snapshot_json: SnapshotAssertion,
 ) -> None:
@@ -311,7 +311,7 @@ def test_mocked_create_phoneme_and_f0_and_volume_output(
     )
 
 
-@pytest.mark.usefixtures("without_sing_phoneme_seed")
+@pytest.mark.usefixtures("fixed_sing_phoneme_seeds")
 def test_mocked_create_volume_from_phoneme_and_f0_output(
     snapshot_json: SnapshotAssertion,
 ) -> None:
@@ -331,7 +331,7 @@ def test_mocked_create_volume_from_phoneme_and_f0_output(
     assert snapshot_json == round_floats(result, round_value=2)
 
 
-@pytest.mark.usefixtures("without_sing_phoneme_seed")
+@pytest.mark.usefixtures("fixed_sing_phoneme_seeds")
 def test_mocked_frame_synthesize_wave_output(
     snapshot_json: SnapshotAssertion,
 ) -> None:

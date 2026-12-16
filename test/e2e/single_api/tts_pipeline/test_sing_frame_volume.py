@@ -7,7 +7,7 @@ from syrupy.assertion import SnapshotAssertion
 from test.utility import round_floats
 
 
-@pytest.mark.usefixtures("without_sing_phoneme_seed")
+@pytest.mark.usefixtures("fixed_sing_phoneme_seeds")
 def test_post_sing_frame_volume_200(
     client: TestClient, snapshot_json: SnapshotAssertion
 ) -> None:

@@ -1,32 +1,32 @@
 {
   "f0": [
-    0.0,
-    0.0,
-    0.0,
-    0.0,
-    0.0,
-    47.37,
-    47.37,
-    47.37,
-    47.37,
-    47.37,
-    47.13,
-    47.13,
-    47.35,
-    47.41,
-    47.41,
-    84.41,
-    84.28,
-    0.0,
-    0.0,
-    0.0,
-    0.0,
-    0.0,
-    0.0,
-    0.0,
-    0.0,
-    0.0,
-    0.0
+    51.14,
+    42.68,
+    51.28,
+    43.8,
+    43.12,
+    44.67,
+    48.49,
+    43.78,
+    50.5,
+    48.89,
+    49.32,
+    51.63,
+    50.96,
+    48.89,
+    51.56,
+    85.31,
+    92.01,
+    79.21,
+    86.35,
+    91.46,
+    83.01,
+    81.39,
+    77.13,
+    80.4,
+    90.77,
+    80.49,
+    88.21
   ],
   "outputSamplingRate": 24000,
   "outputStereo": false,
@@ -35,49 +35,73 @@
       "frame_length": 5,
       "note_id": null,
       "phoneme": "pau",
-      "seeding": null
+      "seeding": {
+        "offset": 0,
+        "seed": 1479280589
+      }
     },
     {
       "frame_length": 5,
       "note_id": null,
       "phoneme": "t",
-      "seeding": null
+      "seeding": {
+        "offset": 0,
+        "seed": -341142443
+      }
     },
     {
       "frame_length": 2,
       "note_id": null,
       "phoneme": "e",
-      "seeding": null
+      "seeding": {
+        "offset": 0,
+        "seed": 48424546
+      }
     },
     {
       "frame_length": 1,
       "note_id": null,
       "phoneme": "s",
-      "seeding": null
+      "seeding": {
+        "offset": 0,
+        "seed": -100515324
+      }
     },
     {
       "frame_length": 2,
       "note_id": null,
       "phoneme": "u",
-      "seeding": null
+      "seeding": {
+        "offset": 0,
+        "seed": 1752831507
+      }
     },
     {
       "frame_length": 1,
       "note_id": null,
       "phoneme": "t",
-      "seeding": null
+      "seeding": {
+        "offset": 0,
+        "seed": 20129910
+      }
     },
     {
       "frame_length": 1,
       "note_id": null,
       "phoneme": "o",
-      "seeding": null
+      "seeding": {
+        "offset": 0,
+        "seed": -936999309
+      }
     },
     {
       "frame_length": 10,
       "note_id": null,
       "phoneme": "pau",
-      "seeding": null
+      "seeding": {
+        "offset": 0,
+        "seed": 1098670713
+      }
     }
   ],
   "volume": [

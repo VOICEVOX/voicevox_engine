@@ -1,16 +1,20 @@
 """全テスト共通の pytest 用 fixtures。"""
 
+from random import Random
+
 import pytest
 from syrupy.assertion import SnapshotAssertion
 from syrupy.extensions.json import JSONSnapshotExtension
 
-from voicevox_engine.dev.core.mock import MockCoreWrapper
+from voicevox_engine.tts_pipeline import song_engine
 
 
 @pytest.fixture
-def without_sing_phoneme_seed(monkeypatch: pytest.MonkeyPatch) -> None:
-    """歌唱のシードに対応していないコアを模擬する。"""
-    monkeypatch.setattr(MockCoreWrapper, "has_singing_teacher_v2_api", False)
+def fixed_sing_phoneme_seeds(monkeypatch: pytest.MonkeyPatch) -> None:
+    """歌唱の音素に割り当てられるシードをテストごとに固定する。"""
+    rng = Random(0)
+    monkeypatch.setattr(song_engine, "sample", rng.sample)
+    monkeypatch.setattr(song_engine, "randint", rng.randint)
 
 
 @pytest.fixture
