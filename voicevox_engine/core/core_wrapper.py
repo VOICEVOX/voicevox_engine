@@ -13,7 +13,6 @@ from ctypes import (
     c_int32,
     c_int64,
     c_long,
-    c_size_t,
 )
 from ctypes.util import find_library
 from dataclasses import dataclass
@@ -449,7 +448,6 @@ _C_TYPE = (
     | type[c_int32]
     | type[c_int64]
     | type[c_long]
-    | type[c_size_t]
     | type[c_float]
     | type[c_char_p]
     | type["_Pointer[c_int64]"]
@@ -465,7 +463,7 @@ class _CoreApiType:
 
 
 # コアAPIの型情報
-# NOTE: 歌唱推論 V2 の長さと整数配列は CORE の i64 に合わせて c_int64 を使う。Win64 の c_long は 32 ビット。
+# NOTE: 初期ノイズ生成と歌唱推論 V2 では、CORE の i64 に合わせて c_int64 を使う。Win64 の c_long は 32 ビット。
 _CORE_API_TYPES = {
     # NOTE: initialize 関数には実際には引数があるが、コアのバージョンによって引数が異なるため、意図的に引数の型付けをしない
     "initialize": _CoreApiType(
@@ -528,7 +526,7 @@ _CORE_API_TYPES = {
         restype=c_bool,
     ),
     "generate_initial_noise": _CoreApiType(
-        argtypes=(c_size_t, c_int32, c_int32, POINTER(c_float)),
+        argtypes=(c_int64, c_int32, c_int32, POINTER(c_float)),
         restype=None,
     ),
     "predict_sing_consonant_length_forward": _CoreApiType(
@@ -948,7 +946,7 @@ class CoreWrapper:
         if self.api_exists["generate_initial_noise"]:
             output = np.zeros((length,), dtype=np.float32)
             self.core.generate_initial_noise(
-                c_size_t(length),
+                c_int64(length),
                 c_int32(seed),
                 c_int32(offset),
                 output.ctypes.data_as(POINTER(c_float)),
