@@ -933,6 +933,7 @@ class CoreWrapper:
     def has_singing_teacher_v2_api(self) -> bool:
         """VVM の世代を取得できないため、暫定的に歌唱推論 V2 に必要な C API の有無を返す。"""
         # NOTE: 初期ノイズ生成に対応する前の試用コアにも同名の V2 関数があり、引数が異なる。
+        # NOTE: CORE に V2 の C API がそろっていると、V1 専用の VVM でも V2 を呼ぶため推論に失敗する。
         return (
             self.api_exists["generate_initial_noise"]
             and self.api_exists["predict_sing_f0_forward_v2"]

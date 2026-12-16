@@ -188,6 +188,7 @@ class MockCoreWrapper(CoreWrapper):
         bit_generator = np.random.PCG64(seed % 2**32)
         bit_generator.advance(offset)
         generator = np.random.Generator(bit_generator)
+        # NOTE: PCG64.advance の 1 ステップを 1 フレームに対応させるため、倍精度の一様乱数を生成してから float32 に変換する。
         return generator.uniform(-1.0, 1.0, size=length).astype(np.float32)
 
     def predict_sing_consonant_length_forward(
