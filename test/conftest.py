@@ -12,7 +12,8 @@ from voicevox_engine.tts_pipeline import song_engine
 @pytest.fixture
 def fixed_sing_phoneme_seeds(monkeypatch: pytest.MonkeyPatch) -> None:
     """歌唱の音素に割り当てられるシードをテストごとに固定する。"""
-    rng = Random(0)
+    # CPUによる音高の計算誤差で丸め結果が変わらないシードを使う。
+    rng = Random(15)
     monkeypatch.setattr(song_engine, "sample", rng.sample)
     monkeypatch.setattr(song_engine, "randint", rng.randint)
 
