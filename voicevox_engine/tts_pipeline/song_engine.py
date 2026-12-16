@@ -271,7 +271,7 @@ class SongEngine:
         for phoneme in phonemes:
             seeding = phoneme.seeding
             if seeding is None:
-                seeding = Seeding(seed=randint(-(2**31), 2**31 - 1))
+                seeding = Seeding(seed=randint(-(2**31), 2**31 - 1), offset=0)
 
             end = start + phoneme.frame_length
             noise[start:end] = self._core.generate_initial_noise(
@@ -311,7 +311,7 @@ class SongEngine:
 
         seedings: list[Seeding | None] = (
             [
-                Seeding(seed=seed)
+                Seeding(seed=seed, offset=0)
                 for seed in sample(range(-(2**31), 2**31), len(phonemes_array))
             ]
             if self._core.supports_sing_phoneme_seed

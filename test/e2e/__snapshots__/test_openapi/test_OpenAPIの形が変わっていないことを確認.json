@@ -830,7 +830,6 @@
         "description": "乱数のシード設定。",
         "properties": {
           "offset": {
-            "default": 0,
             "description": "乱数列のオフセット。シード値から生成される乱数列を先頭から何フレーム分ずらして使うかを表す。",
             "maximum": 2147483647.0,
             "minimum": -2147483648.0,
@@ -846,7 +845,8 @@
           }
         },
         "required": [
-          "seed"
+          "seed",
+          "offset"
         ],
         "title": "Seeding",
         "type": "object"
