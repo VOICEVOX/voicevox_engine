@@ -39,7 +39,6 @@ def test_楽譜とキャラクターIDから音声を合成できる(
     assert snapshot == hash_wave_floats_from_wav_bytes(frame_synthesis_res.read())
 
 
-@pytest.mark.usefixtures("fixed_sing_phoneme_seeds")
 def test_歌唱クエリのシードを再送すると音高と音量を再現できる(
     client: TestClient,
 ) -> None:

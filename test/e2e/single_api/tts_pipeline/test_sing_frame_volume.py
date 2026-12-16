@@ -1,13 +1,11 @@
 """/sing_frame_audio_query API のテスト。"""
 
-import pytest
 from fastapi.testclient import TestClient
 from syrupy.assertion import SnapshotAssertion
 
 from test.utility import round_floats
 
 
-@pytest.mark.usefixtures("fixed_sing_phoneme_seeds")
 def test_post_sing_frame_volume_200(
     client: TestClient, snapshot_json: SnapshotAssertion
 ) -> None:
@@ -357,14 +355,46 @@ def test_post_sing_frame_volume_200(
             -0.001959472894668579,
         ],
         "phonemes": [
-            {"phoneme": "pau", "frame_length": 13},
-            {"phoneme": "d", "frame_length": 2},
-            {"phoneme": "o", "frame_length": 41},
-            {"phoneme": "r", "frame_length": 4},
-            {"phoneme": "e", "frame_length": 40},
-            {"phoneme": "m", "frame_length": 5},
-            {"phoneme": "i", "frame_length": 45},
-            {"phoneme": "pau", "frame_length": 15},
+            {
+                "phoneme": "pau",
+                "frame_length": 13,
+                "seeding": {"seed": 1998199804, "offset": 0},
+            },
+            {
+                "phoneme": "d",
+                "frame_length": 2,
+                "seeding": {"seed": 1013576293, "offset": 0},
+            },
+            {
+                "phoneme": "o",
+                "frame_length": 41,
+                "seeding": {"seed": 2088812051, "offset": 0},
+            },
+            {
+                "phoneme": "r",
+                "frame_length": 4,
+                "seeding": {"seed": -2074981764, "offset": 0},
+            },
+            {
+                "phoneme": "e",
+                "frame_length": 40,
+                "seeding": {"seed": 778895189, "offset": 0},
+            },
+            {
+                "phoneme": "m",
+                "frame_length": 5,
+                "seeding": {"seed": 2146694380, "offset": 0},
+            },
+            {
+                "phoneme": "i",
+                "frame_length": 45,
+                "seeding": {"seed": -1117914766, "offset": 0},
+            },
+            {
+                "phoneme": "pau",
+                "frame_length": 15,
+                "seeding": {"seed": -695450730, "offset": 0},
+            },
         ],
         "volumeScale": 1.0,
         "outputSamplingRate": 24000,
