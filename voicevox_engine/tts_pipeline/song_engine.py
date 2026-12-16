@@ -280,6 +280,10 @@ class SongEngine:
             start = end
         return noise
 
+    def _sample_phoneme_seeds(self, candidates: range, count: int) -> list[int]:
+        """音素に割り当てるシードを候補から重複なく選ぶ。"""
+        return sample(candidates, count)
+
     def create_phoneme_and_f0_and_volume(
         self,
         score: Score,
@@ -312,7 +316,9 @@ class SongEngine:
         seedings: list[Seeding | None] = (
             [
                 Seeding(seed=seed, offset=0)
-                for seed in sample(range(-(2**31), 2**31), len(phonemes_array))
+                for seed in self._sample_phoneme_seeds(
+                    range(-(2**31), 2**31), len(phonemes_array)
+                )
             ]
             if self._core.supports_sing_phoneme_seed
             else [None] * len(phonemes_array)

@@ -1,13 +1,11 @@
 """歌唱のテスト。"""
 
-import pytest
 from fastapi.testclient import TestClient
 from syrupy.assertion import SnapshotAssertion
 
 from test.utility import hash_wave_floats_from_wav_bytes
 
 
-@pytest.mark.usefixtures("fixed_sing_phoneme_seeds")
 def test_楽譜とキャラクターIDから音声を合成できる(
     client: TestClient, snapshot: SnapshotAssertion
 ) -> None:

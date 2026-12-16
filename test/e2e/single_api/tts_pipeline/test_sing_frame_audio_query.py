@@ -1,13 +1,11 @@
 """/sing_frame_audio_query API のテスト。"""
 
-import pytest
 from fastapi.testclient import TestClient
 from syrupy.assertion import SnapshotAssertion
 
 from test.utility import round_floats
 
 
-@pytest.mark.usefixtures("fixed_sing_phoneme_seeds")
 def test_post_sing_frame_audio_query_200(
     client: TestClient, snapshot_json: SnapshotAssertion
 ) -> None:
@@ -25,7 +23,6 @@ def test_post_sing_frame_audio_query_200(
     assert snapshot_json == round_floats(response.json(), 2)
 
 
-@pytest.mark.usefixtures("fixed_sing_phoneme_seeds")
 def test_post_sing_old_frame_audio_query_200(
     client: TestClient, snapshot_json: SnapshotAssertion
 ) -> None:
