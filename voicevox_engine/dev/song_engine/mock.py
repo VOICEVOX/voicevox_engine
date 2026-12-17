@@ -17,4 +17,10 @@ class MockSongEngine(SongEngine):
         self._random = Random(15)
 
     def _sample_phoneme_seeds(self, candidates: range, count: int) -> list[int]:
-        return self._random.sample(candidates, count)
+        candidate_count = max(2048, count)
+        candidate_start = -(candidate_count // 2)
+        candidate_stop = candidate_start + candidate_count
+        sample_candidates = range(
+            max(candidates.start, candidate_start), min(candidates.stop, candidate_stop)
+        )
+        return self._random.sample(sample_candidates, count)

@@ -252,7 +252,7 @@ class MockCoreWrapper(CoreWrapper):
         result = []
         for i in range(length):
             f0_ratio = (440 + phoneme[0, i] / 10 + style_id) / 440
-            result.append((np.log(f0_ratio) + initial_noise[0, i] * 0.1).item())
+            result.append((np.log(f0_ratio) + initial_noise[0, i] * 0.001).item())
         return np.array(result, dtype=np.float32)
 
     def predict_sing_volume_forward(
