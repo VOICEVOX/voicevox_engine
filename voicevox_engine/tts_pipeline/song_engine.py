@@ -393,7 +393,11 @@ class SongEngine:
         frame_phonemes, frame_keys = _notes_and_phonemes_to_frame_features(
             score.notes, phonemes
         )
-        f0_array = np.fromiter(f0s, dtype=np.float32, count=frame_phonemes.size)
+        f0_array = np.array(f0s, dtype=np.float32)
+        if f0_array.size < frame_phonemes.size:
+            msg = "基本周波数のフレーム数が音素のフレーム数より少ないです。"
+            raise SongInvalidInputError(msg)
+        f0_array = f0_array[: frame_phonemes.size]
 
         _warn_duplicate_seeds(phonemes)
         initial_noise = (
