@@ -1047,7 +1047,7 @@ class CoreWrapper:
         initial_noise: NDArray[np.float32],
         style_id: NDArray[np.int64],
     ) -> NDArray[np.float32]:
-        """音素列・ノート列・初期ノイズから、楽譜の音高に対する対数差をフレームごとに求める。"""
+        """音素列・ノート列・初期ノイズから、楽譜の音高との差をフレームごとに求める。"""
         if self.has_sing_v2_api:
             output = np.zeros((length,), dtype=np.float32)
             self.assert_core_success(
