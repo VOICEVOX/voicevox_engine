@@ -310,7 +310,7 @@ class SongEngine:
         frame_phonemes = np.repeat(phonemes_array, phoneme_lengths)
         frame_keys = np.repeat(phoneme_keys_array, phoneme_lengths)
 
-        supports_sing_phoneme_seed = self._core.supports_sing_phoneme_seed
+        has_sing_v2_api = self._core.has_sing_v2_api
         seedings: list[Seeding | None] = (
             [
                 Seeding(seed=seed, offset=0)
@@ -318,7 +318,7 @@ class SongEngine:
                     range(-(2**31), 2**31), len(phonemes_array)
                 )
             ]
-            if supports_sing_phoneme_seed
+            if has_sing_v2_api
             else [None] * len(phonemes_array)
         )
         phoneme_data_list = [
@@ -333,9 +333,7 @@ class SongEngine:
             )
         ]
         initial_noise = (
-            self._generate_initial_noise(phoneme_data_list)
-            if supports_sing_phoneme_seed
-            else None
+            self._generate_initial_noise(phoneme_data_list) if has_sing_v2_api else None
         )
 
         # コアを用いて音高を生成する
@@ -368,7 +366,7 @@ class SongEngine:
         _warn_duplicate_seeds(phonemes)
         initial_noise = (
             self._generate_initial_noise(phonemes)
-            if self._core.supports_sing_phoneme_seed
+            if self._core.has_sing_v2_api
             else None
         )
 
@@ -394,15 +392,11 @@ class SongEngine:
             score.notes, phonemes
         )
         f0_array = np.array(f0s, dtype=np.float32)
-        if f0_array.size < frame_phonemes.size:
-            msg = "基本周波数のフレーム数が音素のフレーム数より少ないです。"
-            raise SongInvalidInputError(msg)
-        f0_array = f0_array[: frame_phonemes.size]
 
         _warn_duplicate_seeds(phonemes)
         initial_noise = (
             self._generate_initial_noise(phonemes)
-            if self._core.supports_sing_phoneme_seed
+            if self._core.has_sing_v2_api
             else None
         )
 

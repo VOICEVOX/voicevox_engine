@@ -307,9 +307,9 @@ class CoreAdapter:
         return wave, sr_wave
 
     @property
-    def supports_sing_phoneme_seed(self) -> bool:
-        """選択されたコアが音素ごとのシードを使った歌唱に対応するかを返す。"""
-        return self.core.has_singing_teacher_v2_api
+    def has_sing_v2_api(self) -> bool:
+        """歌唱 V2 に必要な C API がそろっているかを返す。"""
+        return self.core.has_sing_v2_api
 
     def generate_initial_noise(
         self, length: int, seed: int, offset: int
@@ -355,7 +355,8 @@ class CoreAdapter:
         length = phoneme.shape[0]
         core_style_id = np.array(style_id, dtype=np.int64).reshape(-1)
         with self.mutex:
-            if initial_noise is None:
+            if not self.has_sing_v2_api:
+                assert initial_noise is None
                 return self.core.predict_sing_f0_forward(
                     length=length,
                     phoneme=phoneme[np.newaxis],
@@ -363,6 +364,7 @@ class CoreAdapter:
                     style_id=core_style_id,
                 )
 
+            assert initial_noise is not None
             log_f0_difference = self.core.predict_sing_f0_forward_v2(
                 length=length,
                 phoneme=phoneme[np.newaxis],
@@ -372,7 +374,9 @@ class CoreAdapter:
             )
 
         voiced_frames = np.flatnonzero(note != -1)
+
         # NOTE: 休符だけの入力では V2 の音高推論が NaN を返す。
+        # TODO: コアの歌唱 API で休符だけの音高を 0 にできるようになったら、この処理を見直す。
         if voiced_frames.size == 0:
             return np.zeros(length, dtype=np.float32)
 
@@ -397,22 +401,25 @@ class CoreAdapter:
         self.initialize_style_id_synthesis(style_id, skip_reinit=True)
 
         length = phoneme.shape[0]
+        core_f0 = f0[:length].reshape(1, length)
         core_style_id = np.array(style_id, dtype=np.int64).reshape(-1)
         with self.mutex:
-            if initial_noise is None:
+            if not self.has_sing_v2_api:
+                assert initial_noise is None
                 return self.core.predict_sing_volume_forward(
                     length=length,
                     phoneme=phoneme[np.newaxis],
                     note=note[np.newaxis],
-                    f0=f0[np.newaxis],
+                    f0=core_f0,
                     style_id=core_style_id,
                 )
 
+            assert initial_noise is not None
             return self.core.predict_sing_volume_forward_v2(
                 length=length,
                 phoneme=phoneme[np.newaxis],
                 note=note[np.newaxis],
-                f0=f0[np.newaxis],
+                f0=core_f0,
                 tension=np.zeros((1, length), dtype=np.float32),
                 initial_noise=initial_noise[np.newaxis],
                 style_id=core_style_id,

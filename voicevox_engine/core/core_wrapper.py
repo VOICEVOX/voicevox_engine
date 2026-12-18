@@ -930,10 +930,10 @@ class CoreWrapper:
         return output
 
     @property
-    def has_singing_teacher_v2_api(self) -> bool:
-        """VVM の世代を取得できないため、暫定的に歌唱 V2 に必要な C API の有無を返す。"""
+    def has_sing_v2_api(self) -> bool:
+        """歌唱 V2 に必要な C API がそろっているかを返す。"""
         # NOTE: 初期ノイズ生成に対応する前の試用コアにも同名の V2 関数があり、引数が異なる。
-        # NOTE: CORE に V2 の C API がそろっていると、V1 専用の VVM でも V2 を呼ぶため推論に失敗する。
+        # NOTE: VVM の世代を取得できないため、CORE に V2 の C API がそろうと V1 専用の VVM でも V2 を呼び、推論に失敗する。
         return (
             self.api_exists["generate_initial_noise"]
             and self.api_exists["predict_sing_f0_forward_v2"]
@@ -1047,8 +1047,8 @@ class CoreWrapper:
         initial_noise: NDArray[np.float32],
         style_id: NDArray[np.int64],
     ) -> NDArray[np.float32]:
-        """フレームごとの音素列・ノート列・初期ノイズから楽譜の音高との差をフレームごとに求める。"""
-        if self.has_singing_teacher_v2_api:
+        """音素列・ノート列・初期ノイズから、楽譜の音高に対する対数差をフレームごとに求める。"""
+        if self.has_sing_v2_api:
             output = np.zeros((length,), dtype=np.float32)
             self.assert_core_success(
                 self.core.predict_sing_f0_forward_v2(
@@ -1118,7 +1118,7 @@ class CoreWrapper:
         style_id: NDArray[np.int64],
     ) -> NDArray[np.float32]:
         """フレームごとの音素列・ノート列・音高・テンション・初期ノイズからフレームごとの音量を求める。"""
-        if self.has_singing_teacher_v2_api:
+        if self.has_sing_v2_api:
             output = np.zeros((length,), dtype=np.float32)
             self.assert_core_success(
                 self.core.predict_sing_volume_forward_v2(

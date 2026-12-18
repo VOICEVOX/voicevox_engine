@@ -177,14 +177,14 @@ class MockCoreWrapper(CoreWrapper):
         return output
 
     @property
-    def has_singing_teacher_v2_api(self) -> bool:
-        """歌唱 V2 に必要な API がそろっているかを返す。"""
+    def has_sing_v2_api(self) -> bool:
+        """歌唱 V2 に必要な C API がそろっているかを返す。"""
         return True
 
     def generate_initial_noise(
         self, length: int, seed: int, offset: int
     ) -> NDArray[np.float32]:
-        """シード値とオフセットから初期ノイズを生成する。"""
+        """シード値とオフセットから初期ノイズを生成する。同じシード値でオフセットを1増やすと、乱数列の開始位置が1フレーム進む。"""
         bit_generator = np.random.PCG64(seed % 2**32)
         bit_generator.advance(offset)
         generator = np.random.Generator(bit_generator)
@@ -248,7 +248,7 @@ class MockCoreWrapper(CoreWrapper):
         initial_noise: NDArray[np.float32],
         style_id: NDArray[np.int64],
     ) -> NDArray[np.float32]:
-        """音素系列・スタイルID・初期ノイズからフレームごとの音高のずれを求める。"""
+        """音素系列・スタイルID・初期ノイズからフレームごとの音高の対数差を生成する。"""
         result = []
         for i in range(length):
             f0_ratio = (440 + phoneme[0, i] / 10 + style_id) / 440
@@ -291,7 +291,7 @@ class MockCoreWrapper(CoreWrapper):
         initial_noise: NDArray[np.float32],
         style_id: NDArray[np.int64],
     ) -> NDArray[np.float32]:
-        """フレームごとの音素列・ノート列・音高・テンション・初期ノイズからフレームごとの音量を生成する。"""
+        """音素系列・ノート系列・音高系列・テンション系列・初期ノイズ・スタイルIDから音量系列を生成する。"""
         volume = self.predict_sing_volume_forward(length, phoneme, note, f0, style_id)
         result = []
         for i in range(length):
