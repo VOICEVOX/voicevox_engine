@@ -384,7 +384,10 @@ class CoreAdapter:
         base_f0 = np.interp(np.arange(length), voiced_frames, voiced_f0).astype(
             np.float32
         )
-        f0: NDArray[np.float32] = base_f0 * np.exp(log_f0_difference)
+        # NOTE: CPU ごとの exp の丸め差を小さくするため、float64 で計算してから float32 に戻す。
+        f0: NDArray[np.float32] = (
+            base_f0 * np.exp(log_f0_difference, dtype=np.float64)
+        ).astype(np.float32)
         return f0
 
     def safe_predict_sing_volume_forward(
@@ -401,7 +404,6 @@ class CoreAdapter:
         self.initialize_style_id_synthesis(style_id, skip_reinit=True)
 
         length = phoneme.shape[0]
-        core_f0 = f0[:length].reshape(1, length)
         core_style_id = np.array(style_id, dtype=np.int64).reshape(-1)
         with self.mutex:
             if not self.has_sing_v2_api:
@@ -410,7 +412,7 @@ class CoreAdapter:
                     length=length,
                     phoneme=phoneme[np.newaxis],
                     note=note[np.newaxis],
-                    f0=core_f0,
+                    f0=f0[np.newaxis],
                     style_id=core_style_id,
                 )
 
@@ -419,7 +421,7 @@ class CoreAdapter:
                 length=length,
                 phoneme=phoneme[np.newaxis],
                 note=note[np.newaxis],
-                f0=core_f0,
+                f0=f0[np.newaxis],
                 tension=np.zeros((1, length), dtype=np.float32),
                 initial_noise=initial_noise[np.newaxis],
                 style_id=core_style_id,
