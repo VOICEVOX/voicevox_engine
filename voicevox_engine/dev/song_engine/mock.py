@@ -13,8 +13,7 @@ class MockSongEngine(SongEngine):
 
     def __init__(self) -> None:
         super().__init__(MockCoreWrapper())
-        # CPUによる音高の計算誤差でスナップショットの丸め結果が変わらないシードを使う。
-        self._random = Random(15)
+        self._random = Random(0)
 
     def _sample_phoneme_seeds(self, candidates: range, count: int) -> list[int]:
         candidate_count = max(2048, count)

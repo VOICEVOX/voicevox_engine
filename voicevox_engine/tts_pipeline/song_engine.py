@@ -259,11 +259,8 @@ class SongEngine:
 
     def _generate_initial_noise(
         self, phonemes: list[FramePhoneme]
-    ) -> NDArray[np.float32] | None:
+    ) -> NDArray[np.float32]:
         """音素ごとのシード設定からフレームごとの初期ノイズを生成する。"""
-        if not self._core.supports_sing_phoneme_seed:
-            return None
-
         noise = np.zeros(
             sum(phoneme.frame_length for phoneme in phonemes), dtype=np.float32
         )
@@ -313,6 +310,7 @@ class SongEngine:
         frame_phonemes = np.repeat(phonemes_array, phoneme_lengths)
         frame_keys = np.repeat(phoneme_keys_array, phoneme_lengths)
 
+        supports_sing_phoneme_seed = self._core.supports_sing_phoneme_seed
         seedings: list[Seeding | None] = (
             [
                 Seeding(seed=seed, offset=0)
@@ -320,7 +318,7 @@ class SongEngine:
                     range(-(2**31), 2**31), len(phonemes_array)
                 )
             ]
-            if self._core.supports_sing_phoneme_seed
+            if supports_sing_phoneme_seed
             else [None] * len(phonemes_array)
         )
         phoneme_data_list = [
@@ -334,7 +332,11 @@ class SongEngine:
                 phonemes_array, phoneme_lengths, phoneme_note_ids, seedings, strict=True
             )
         ]
-        initial_noise = self._generate_initial_noise(phoneme_data_list)
+        initial_noise = (
+            self._generate_initial_noise(phoneme_data_list)
+            if supports_sing_phoneme_seed
+            else None
+        )
 
         # コアを用いて音高を生成する
         f0s = self._core.safe_predict_sing_f0_forward(
@@ -364,7 +366,11 @@ class SongEngine:
             score.notes, phonemes
         )
         _warn_duplicate_seeds(phonemes)
-        initial_noise = self._generate_initial_noise(phonemes)
+        initial_noise = (
+            self._generate_initial_noise(phonemes)
+            if self._core.supports_sing_phoneme_seed
+            else None
+        )
 
         # コアを用いて音高を生成する
         f0s = self._core.safe_predict_sing_f0_forward(
@@ -390,7 +396,11 @@ class SongEngine:
         f0_array = np.fromiter(f0s, dtype=np.float32, count=frame_phonemes.size)
 
         _warn_duplicate_seeds(phonemes)
-        initial_noise = self._generate_initial_noise(phonemes)
+        initial_noise = (
+            self._generate_initial_noise(phonemes)
+            if self._core.supports_sing_phoneme_seed
+            else None
+        )
 
         # コアを用いて音量を生成する
         volumes = self._core.safe_predict_sing_volume_forward(

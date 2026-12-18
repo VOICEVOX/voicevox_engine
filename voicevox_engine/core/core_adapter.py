@@ -308,7 +308,7 @@ class CoreAdapter:
 
     @property
     def supports_sing_phoneme_seed(self) -> bool:
-        """選択されたコアが音素ごとのシードを使った歌唱推論に対応するかを返す。"""
+        """選択されたコアが音素ごとのシードを使った歌唱に対応するかを返す。"""
         return self.core.has_singing_teacher_v2_api
 
     def generate_initial_noise(
