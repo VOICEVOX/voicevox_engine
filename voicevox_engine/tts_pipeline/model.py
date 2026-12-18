@@ -106,7 +106,7 @@ class FramePhoneme(BaseModel):
     note_id: NoteId | None = Field(default=None, description="音符のID")
     seeding: Seeding | None = Field(
         default=None,
-        description="乱数のシード設定。null の場合は毎回シード値をランダムに決める。",
+        description="乱数のシード設定。null の場合は乱数列を作るたびにシード値をランダムに決める。",
     )
 
 

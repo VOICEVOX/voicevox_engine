@@ -248,7 +248,7 @@ class MockCoreWrapper(CoreWrapper):
         initial_noise: NDArray[np.float32],
         style_id: NDArray[np.int64],
     ) -> NDArray[np.float32]:
-        """フレームごとの音素列・ノート列から楽譜の音高との差をフレームごとに求める。"""
+        """音素系列・スタイルID・初期ノイズからフレームごとの音高のずれを求める。"""
         result = []
         for i in range(length):
             f0_ratio = (440 + phoneme[0, i] / 10 + style_id) / 440
