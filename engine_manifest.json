@@ -64,6 +64,11 @@
             "value": true,
             "name": "歌唱音声合成"
         },
+        "sing_phoneme_seed": {
+            "type": "bool",
+            "value": true,
+            "name": "歌唱の音素ごとの乱数シード"
+        },
         "manage_library": {
             "type": "bool",
             "value": true,

@@ -35,3 +35,33 @@ def test_楽譜とキャラクターIDから音声を合成できる(
     # FileResponse 内の .wav から抽出された音声波形が一致する
     assert frame_synthesis_res.headers["content-type"] == "audio/wav"
     assert snapshot == hash_wave_floats_from_wav_bytes(frame_synthesis_res.read())
+
+
+def test_歌唱クエリのシードを再送すると音高と音量を再現できる(
+    client: TestClient,
+) -> None:
+    score = {
+        "notes": [
+            {"key": None, "frame_length": 2, "lyric": ""},
+            {"key": 60, "frame_length": 3, "lyric": "あ"},
+            {"key": 62, "frame_length": 3, "lyric": "い"},
+        ]
+    }
+    frame_audio_query_res = client.post(
+        "/sing_frame_audio_query", params={"speaker": 9}, json=score
+    )
+    assert frame_audio_query_res.status_code == 200
+    frame_audio_query = frame_audio_query_res.json()
+    assert all(
+        phoneme["seeding"]["seed"] is not None
+        for phoneme in frame_audio_query["phonemes"]
+    )
+
+    body = {"score": score, "frame_audio_query": frame_audio_query}
+    f0_res = client.post("/sing_frame_f0", params={"speaker": 9}, json=body)
+    assert f0_res.status_code == 200
+    assert f0_res.json() == frame_audio_query["f0"]
+
+    volume_res = client.post("/sing_frame_volume", params={"speaker": 9}, json=body)
+    assert volume_res.status_code == 200
+    assert volume_res.json() == frame_audio_query["volume"]

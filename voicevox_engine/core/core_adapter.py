@@ -306,6 +306,17 @@ class CoreAdapter:
         sr_wave = self.default_sampling_rate
         return wave, sr_wave
 
+    @property
+    def has_sing_v2_api(self) -> bool:
+        """歌唱 V2 に必要な C API がそろっているかを返す。"""
+        return self.core.has_sing_v2_api
+
+    def generate_initial_noise(
+        self, length: int, seed: int, offset: int
+    ) -> NDArray[np.float32]:
+        """シード値とオフセットから初期ノイズを生成する。"""
+        return self.core.generate_initial_noise(length, seed, offset)
+
     def safe_predict_sing_consonant_length_forward(
         self,
         consonant: NDArray[np.int64],
@@ -333,6 +344,7 @@ class CoreAdapter:
         self,
         phoneme: NDArray[np.int64],
         note: NDArray[np.int64],
+        initial_noise: NDArray[np.float32] | None,
         style_id: StyleId,
     ) -> NDArray[np.float32]:
         """フレームごとの音素・ノートとスタイル ID からフレームごとの音高を求める。"""
@@ -340,14 +352,42 @@ class CoreAdapter:
         self._assert_style_supports_feature(style_id, "singing_teacher")
         self.initialize_style_id_synthesis(style_id, skip_reinit=True)
 
+        length = phoneme.shape[0]
+        core_style_id = np.array(style_id, dtype=np.int64).reshape(-1)
         with self.mutex:
-            f0 = self.core.predict_sing_f0_forward(
-                length=phoneme.shape[0],
+            if not self.has_sing_v2_api:
+                assert initial_noise is None
+                return self.core.predict_sing_f0_forward(
+                    length=length,
+                    phoneme=phoneme[np.newaxis],
+                    note=note[np.newaxis],
+                    style_id=core_style_id,
+                )
+
+            assert initial_noise is not None
+            log_f0_difference = self.core.predict_sing_f0_forward_v2(
+                length=length,
                 phoneme=phoneme[np.newaxis],
                 note=note[np.newaxis],
-                style_id=np.array(style_id, dtype=np.int64).reshape(-1),
+                initial_noise=initial_noise[np.newaxis],
+                style_id=core_style_id,
             )
 
+        voiced_frames = np.flatnonzero(note != -1)
+
+        # NOTE: 休符だけの入力では V2 の音高推論が NaN を返す。
+        # TODO: コアの歌唱 API で休符だけの音高を 0 にできるようになったら、この処理を見直す。
+        if voiced_frames.size == 0:
+            return np.zeros(length, dtype=np.float32)
+
+        voiced_f0 = 440.0 * 2.0 ** ((note[voiced_frames] - 69.0) / 12.0)
+        base_f0 = np.interp(np.arange(length), voiced_frames, voiced_f0).astype(
+            np.float32
+        )
+        # NOTE: CPU ごとの exp の丸め差を小さくするため、float64 で計算してから float32 に戻す。
+        f0: NDArray[np.float32] = (
+            base_f0 * np.exp(log_f0_difference, dtype=np.float64)
+        ).astype(np.float32)
         return f0
 
     def safe_predict_sing_volume_forward(
@@ -355,6 +395,7 @@ class CoreAdapter:
         phoneme: NDArray[np.int64],
         note: NDArray[np.int64],
         f0: NDArray[np.float32],
+        initial_noise: NDArray[np.float32] | None,
         style_id: StyleId,
     ) -> NDArray[np.float32]:
         """フレームごとの音素・ノート・音高とスタイル ID からフレームごとの音量を求める。"""
@@ -362,16 +403,29 @@ class CoreAdapter:
         self._assert_style_supports_feature(style_id, "singing_teacher")
         self.initialize_style_id_synthesis(style_id, skip_reinit=True)
 
+        length = phoneme.shape[0]
+        core_style_id = np.array(style_id, dtype=np.int64).reshape(-1)
         with self.mutex:
-            volume = self.core.predict_sing_volume_forward(
-                length=phoneme.shape[0],
+            if not self.has_sing_v2_api:
+                assert initial_noise is None
+                return self.core.predict_sing_volume_forward(
+                    length=length,
+                    phoneme=phoneme[np.newaxis],
+                    note=note[np.newaxis],
+                    f0=f0[np.newaxis],
+                    style_id=core_style_id,
+                )
+
+            assert initial_noise is not None
+            return self.core.predict_sing_volume_forward_v2(
+                length=length,
                 phoneme=phoneme[np.newaxis],
                 note=note[np.newaxis],
                 f0=f0[np.newaxis],
-                style_id=np.array(style_id, dtype=np.int64).reshape(-1),
+                tension=np.zeros((1, length), dtype=np.float32),
+                initial_noise=initial_noise[np.newaxis],
+                style_id=core_style_id,
             )
-
-        return volume
 
     def safe_sf_decode_forward(
         self,

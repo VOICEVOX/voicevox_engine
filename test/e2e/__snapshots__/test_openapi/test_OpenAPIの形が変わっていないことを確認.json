@@ -469,7 +469,7 @@
                 "type": "null"
               }
             ],
-            "description": "乱数のシード設定。null の場合は毎回結果が変わる。"
+            "description": "乱数のシード設定。null の場合は乱数列を作るたびにシード値をランダムに決める。"
           }
         },
         "required": [
@@ -830,7 +830,6 @@
         "description": "乱数のシード設定。",
         "properties": {
           "offset": {
-            "default": 0,
             "description": "乱数列のオフセット。シード値から生成される乱数列を先頭から何フレーム分ずらして使うかを表す。",
             "maximum": 2147483647.0,
             "minimum": -2147483648.0,
@@ -838,7 +837,7 @@
             "type": "integer"
           },
           "seed": {
-            "description": "乱数シード値。",
+            "description": "乱数シード値。同じ楽譜内では重複しない値を指定することを推奨する。",
             "maximum": 2147483647.0,
             "minimum": -2147483648.0,
             "title": "Seed",
@@ -846,7 +845,8 @@
           }
         },
         "required": [
-          "seed"
+          "seed",
+          "offset"
         ],
         "title": "Seeding",
         "type": "object"
@@ -1096,6 +1096,11 @@
           "sing": {
             "description": "歌唱音声合成",
             "title": "Sing",
+            "type": "boolean"
+          },
+          "sing_phoneme_seed": {
+            "description": "歌唱の音素ごとの乱数シード",
+            "title": "Sing Phoneme Seed",
             "type": "boolean"
           },
           "streaming_synthesis": {
