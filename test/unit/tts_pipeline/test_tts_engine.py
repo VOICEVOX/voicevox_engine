@@ -342,15 +342,18 @@ def test_mocked_frame_synthesize_wave_output(
         volume=volume,
         phonemes=phonemes,
         volumeScale=1.3,
-        outputSamplingRate=1200,
+        outputSamplingRate=song_engine.default_sampling_rate,
         outputStereo=False,
     )
     # Outputs
     result_wave = song_engine.frame_synthesize_wave(doremi_query, StyleId(7))
+    doremi_query.outputSamplingRate = 1200
+    result_wave_1200 = song_engine.frame_synthesize_wave(doremi_query, StyleId(7))
     # Tests
-    assert snapshot_json(name="wave") == round_floats(
-        result_wave.tolist(), round_value=2
+    assert snapshot_json(name="wave") == summarize_big_ndarray(
+        round_floats(result_wave, round_value=2)
     )
+    assert result_wave_1200.shape == (1331, 1)
 
 
 def _koreha_arimasuka_base_expected() -> list[AccentPhrase]:
