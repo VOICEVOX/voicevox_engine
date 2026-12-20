@@ -229,7 +229,7 @@ def _notes_and_phonemes_to_frame_features(
 
 
 def _warn_duplicate_seeds(phonemes: list[FramePhoneme]) -> None:
-    """重複する音素シードがある場合に警告する。"""
+    """重複する音素シードがある場合に警告する"""
     seed_counts = Counter(p.seeding.seed for p in phonemes if p.seeding is not None)
     duplicate_seeds = sorted(seed for seed, count in seed_counts.items() if count > 1)
     if len(duplicate_seeds) != 0:
@@ -259,7 +259,7 @@ class SongEngine:
     def _generate_initial_noise(
         self, phonemes: list[FramePhoneme]
     ) -> NDArray[np.float32]:
-        """音素ごとのシード設定からフレームごとの初期ノイズを生成する。"""
+        """音素ごとのシード設定からフレームごとの初期ノイズを生成する"""
         noise = np.zeros(
             sum(phoneme.frame_length for phoneme in phonemes), dtype=np.float32
         )

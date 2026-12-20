@@ -248,7 +248,7 @@ class MockCoreWrapper(CoreWrapper):
         initial_noise: NDArray[np.float32],
         style_id: NDArray[np.int64],
     ) -> NDArray[np.float32]:
-        """音素系列・スタイルID・初期ノイズからフレームごとの楽譜の音高との差を生成する。"""
+        """音素系列・スタイルID・初期ノイズからフレームごとの楽譜の音高との差を生成する"""
         result = []
         for i in range(length):
             f0_ratio = (440 + phoneme[0, i] / 10 + style_id) / 440
@@ -291,7 +291,7 @@ class MockCoreWrapper(CoreWrapper):
         initial_noise: NDArray[np.float32],
         style_id: NDArray[np.int64],
     ) -> NDArray[np.float32]:
-        """音素系列・ノート系列・音高系列・テンション系列・初期ノイズ・スタイルIDから音量系列を生成する。"""
+        """音素系列・ノート系列・音高系列・テンション系列・初期ノイズ・スタイルIDから音量系列を生成する"""
         volume = self.predict_sing_volume_forward(length, phoneme, note, f0, style_id)
         result = []
         for i in range(length):
