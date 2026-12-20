@@ -47,6 +47,8 @@ def test_歌唱クエリのシードを再送すると音高と音量を再現�
             {"key": 62, "frame_length": 3, "lyric": "い"},
         ]
     }
+
+    # 楽譜とキャラクター ID から FrameAudioQuery を生成する
     frame_audio_query_res = client.post(
         "/sing_frame_audio_query", params={"speaker": 9}, json=score
     )
@@ -57,11 +59,14 @@ def test_歌唱クエリのシードを再送すると音高と音量を再現�
         for phoneme in frame_audio_query["phonemes"]
     )
 
+    # 楽譜と FrameAudioQuery から音高と音量を再生成する
     body = {"score": score, "frame_audio_query": frame_audio_query}
-    f0_res = client.post("/sing_frame_f0", params={"speaker": 9}, json=body)
-    assert f0_res.status_code == 200
-    assert f0_res.json() == frame_audio_query["f0"]
+    sing_frame_f0_res = client.post("/sing_frame_f0", params={"speaker": 9}, json=body)
+    assert sing_frame_f0_res.status_code == 200
+    assert sing_frame_f0_res.json() == frame_audio_query["f0"]
 
-    volume_res = client.post("/sing_frame_volume", params={"speaker": 9}, json=body)
-    assert volume_res.status_code == 200
-    assert volume_res.json() == frame_audio_query["volume"]
+    sing_frame_volume_res = client.post(
+        "/sing_frame_volume", params={"speaker": 9}, json=body
+    )
+    assert sing_frame_volume_res.status_code == 200
+    assert sing_frame_volume_res.json() == frame_audio_query["volume"]
