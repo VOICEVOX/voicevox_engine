@@ -232,7 +232,6 @@ def _warn_duplicate_seeds(phonemes: list[FramePhoneme]) -> None:
     """重複する音素シードがある場合に警告する。"""
     seed_counts = Counter(p.seeding.seed for p in phonemes if p.seeding is not None)
     duplicate_seeds = sorted(seed for seed, count in seed_counts.items() if count > 1)
-    # TODO: 同じ楽譜内のシード値の重複をエラーにするか検討する。
     if len(duplicate_seeds) != 0:
         logging.getLogger(__name__).warning(
             "同じ楽譜内で指定されたシード値が重複しています。シード値は %s です。",

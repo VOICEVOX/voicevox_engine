@@ -463,7 +463,7 @@ class _CoreApiType:
 
 
 # コアAPIの型情報
-# NOTE: 初期ノイズ生成と歌唱推論 V2 では、CORE の i64 に合わせて c_int64 を使う。Win64 の c_long は 32 ビット。
+# NOTE: 初期ノイズ生成とソング V2 では、CORE の i64 に合わせて c_int64 を使う。Win64 の c_long は 32 ビット
 _CORE_API_TYPES = {
     # NOTE: initialize 関数には実際には引数があるが、コアのバージョンによって引数が異なるため、意図的に引数の型付けをしない
     "initialize": _CoreApiType(
@@ -931,14 +931,8 @@ class CoreWrapper:
 
     @property
     def has_sing_v2_api(self) -> bool:
-        """歌唱 V2 に必要な C API がそろっているかを返す。"""
-        # NOTE: 初期ノイズ生成に対応する前の試用コアにも同名の V2 関数があり、引数が異なる。
-        # NOTE: VVM の世代を取得できないため、CORE に V2 の C API がそろうと V1 専用の VVM でも V2 を呼び、推論に失敗する。
-        return (
-            self.api_exists["generate_initial_noise"]
-            and self.api_exists["predict_sing_f0_forward_v2"]
-            and self.api_exists["predict_sing_volume_forward_v2"]
-        )
+        """ソング V2 の API が存在するかを返す。"""
+        return self.api_exists["predict_sing_f0_forward_v2"]
 
     def generate_initial_noise(
         self, length: int, seed: int, offset: int
@@ -1048,7 +1042,7 @@ class CoreWrapper:
         style_id: NDArray[np.int64],
     ) -> NDArray[np.float32]:
         """音素列・ノート列・初期ノイズから、楽譜の音高との差をフレームごとに求める。"""
-        if self.has_sing_v2_api:
+        if self.api_exists["predict_sing_f0_forward_v2"]:
             output = np.zeros((length,), dtype=np.float32)
             self.assert_core_success(
                 self.core.predict_sing_f0_forward_v2(
@@ -1118,7 +1112,7 @@ class CoreWrapper:
         style_id: NDArray[np.int64],
     ) -> NDArray[np.float32]:
         """フレームごとの音素列・ノート列・音高・テンション・初期ノイズからフレームごとの音量を求める。"""
-        if self.has_sing_v2_api:
+        if self.api_exists["predict_sing_volume_forward_v2"]:
             output = np.zeros((length,), dtype=np.float32)
             self.assert_core_success(
                 self.core.predict_sing_volume_forward_v2(

@@ -308,7 +308,7 @@ class CoreAdapter:
 
     @property
     def has_sing_v2_api(self) -> bool:
-        """歌唱 V2 に必要な C API がそろっているかを返す。"""
+        """ソング V2 の API が存在するかを返す。"""
         return self.core.has_sing_v2_api
 
     def generate_initial_noise(
@@ -375,8 +375,8 @@ class CoreAdapter:
 
         voiced_frames = np.flatnonzero(note != -1)
 
-        # NOTE: 休符だけの入力では V2 の音高推論が NaN を返す。
-        # TODO: コアの歌唱 API で休符だけの音高を 0 にできるようになったら、この処理を見直す。
+        # NOTE: 休符だけの入力ではソング V2 の音高推論が NaN を返す
+        # TODO: コアの歌唱 API で休符だけの音高を 0 にできるようになったら、この処理を見直す
         if voiced_frames.size == 0:
             return np.zeros(length, dtype=np.float32)
 
@@ -384,7 +384,7 @@ class CoreAdapter:
         base_f0 = np.interp(np.arange(length), voiced_frames, voiced_f0).astype(
             np.float32
         )
-        # NOTE: CPU ごとの exp の丸め差を小さくするため、float64 で計算してから float32 に戻す。
+        # NOTE: CPU ごとの exp の丸め差を小さくするため、float64 で計算してから float32 に戻す
         f0: NDArray[np.float32] = (
             base_f0 * np.exp(log_f0_difference, dtype=np.float64)
         ).astype(np.float32)

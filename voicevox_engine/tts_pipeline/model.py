@@ -89,7 +89,7 @@ class Seeding(BaseModel):
     seed: int = Field(
         ge=-(2**31),
         le=2**31 - 1,
-        description="乱数シード値。同じ楽譜内では重複しない値を指定することを推奨する。",  # TODO: シードの重複について API の説明に何を書くか検討する。
+        description="乱数シード値。同じ楽譜内では音素ごとに異なる値が望ましい。",
     )
     offset: int = Field(
         ge=-(2**31),
@@ -106,7 +106,7 @@ class FramePhoneme(BaseModel):
     note_id: NoteId | None = Field(default=None, description="音符のID")
     seeding: Seeding | None = Field(
         default=None,
-        description="乱数のシード設定。null の場合は乱数列を作るたびにシード値をランダムに決める。",
+        description="乱数のシード設定。null の場合は同じ入力でも結果が毎回変わることがある。",
     )
 
 
