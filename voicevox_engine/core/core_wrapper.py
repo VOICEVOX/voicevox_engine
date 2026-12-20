@@ -932,6 +932,8 @@ class CoreWrapper:
     @property
     def has_sing_v2_api(self) -> bool:
         """ソング V2 の API が存在するかを返す。"""
+        # NOTE: コアから VVM の世代を取得できないため、ソング V2 の API を持つコアで
+        # V1 専用の VVM を使うと音高と音量の推論に失敗する
         return self.api_exists["predict_sing_f0_forward_v2"]
 
     def generate_initial_noise(
