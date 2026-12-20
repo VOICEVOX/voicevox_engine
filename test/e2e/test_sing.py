@@ -40,6 +40,7 @@ def test_楽譜とキャラクターIDから音声を合成できる(
 def test_歌唱クエリのシードを再送すると音高と音量を再現できる(
     client: TestClient,
 ) -> None:
+    # 楽譜とキャラクター ID から FrameAudioQuery を生成する
     score = {
         "notes": [
             {"key": None, "frame_length": 2, "lyric": ""},
@@ -47,8 +48,6 @@ def test_歌唱クエリのシードを再送すると音高と音量を再現�
             {"key": 62, "frame_length": 3, "lyric": "い"},
         ]
     }
-
-    # 楽譜とキャラクター ID から FrameAudioQuery を生成する
     frame_audio_query_res = client.post(
         "/sing_frame_audio_query", params={"speaker": 9}, json=score
     )
