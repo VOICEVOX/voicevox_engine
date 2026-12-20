@@ -210,7 +210,7 @@ def _calc_phoneme_lengths(
 def _notes_and_phonemes_to_frame_features(
     notes: list[Note], phonemes: list[FramePhoneme]
 ) -> tuple[NDArray[np.int64], NDArray[np.int64]]:
-    """ノート列と歌声合成用の音素からフレームごとの音素 ID とキーを得る。"""
+    """ノート列と歌声合成用の音素からフレームごとの音素 ID とキーを得る"""
     _, _, _, phonemes_from_notes, phoneme_keys, _ = _notes_to_keys_and_phonemes(notes)
     phonemes_array = np.array([Phoneme(p.phoneme).id for p in phonemes], dtype=np.int64)
     phoneme_lengths = np.array([p.frame_length for p in phonemes], dtype=np.int64)
@@ -277,7 +277,7 @@ class SongEngine:
         return noise
 
     def _sample_phoneme_seeds(self, candidates: range, count: int) -> list[int]:
-        """音素に割り当てるシードを候補から重複なく選ぶ。"""
+        """音素に割り当てるシードを候補から重複なく選ぶ"""
         return sample(candidates, count)
 
     def create_phoneme_and_f0_and_volume(
