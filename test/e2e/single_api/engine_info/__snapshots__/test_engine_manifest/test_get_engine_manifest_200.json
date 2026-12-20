@@ -26,7 +26,7 @@
     "manage_library": true,
     "return_resource_url": true,
     "sing": true,
-    "sing_phoneme_seed": true,
+    "song_phoneme_seeding": true,
     "streaming_synthesis": true,
     "synthesis_morphing": true
   },

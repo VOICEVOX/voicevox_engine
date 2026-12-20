@@ -1098,9 +1098,9 @@
             "title": "Sing",
             "type": "boolean"
           },
-          "sing_phoneme_seed": {
+          "song_phoneme_seeding": {
             "description": "歌唱の音素ごとの乱数シード",
-            "title": "Sing Phoneme Seed",
+            "title": "Song Phoneme Seeding",
             "type": "boolean"
           },
           "streaming_synthesis": {
