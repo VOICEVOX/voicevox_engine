@@ -1,6 +1,6 @@
 """歌声音声合成エンジン"""
 
-import logging
+import warnings
 from collections import Counter
 from collections.abc import Callable
 from random import randint, sample
@@ -234,10 +234,8 @@ def _warn_duplicate_seeds(phonemes: list[FramePhoneme]) -> None:
     seed_counts = Counter(p.seeding.seed for p in phonemes if p.seeding is not None)
     duplicate_seeds = sorted(seed for seed, count in seed_counts.items() if count > 1)
     if len(duplicate_seeds) != 0:
-        logging.getLogger(__name__).warning(
-            "同じ楽譜内で指定されたシード値が重複しています。シード値は %s です。",
-            duplicate_seeds,
-        )
+        msg = f"同じ楽譜内で指定されたシード値が重複しています。シード値は {duplicate_seeds} です。"
+        warnings.warn(msg, stacklevel=1)
 
 
 type PhonemeSeedSampler = Callable[[int], list[int]]
