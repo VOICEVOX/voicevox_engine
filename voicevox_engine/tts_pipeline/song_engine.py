@@ -2,6 +2,7 @@
 
 import logging
 from collections import Counter
+from collections.abc import Callable
 from random import randint, sample
 from typing import Any, Final, Literal
 
@@ -239,6 +240,14 @@ def _warn_duplicate_seeds(phonemes: list[FramePhoneme]) -> None:
         )
 
 
+type PhonemeSeedSampler = Callable[[int], list[int]]
+
+
+def _sample_phoneme_seeds(count: int) -> list[int]:
+    """音素に割り当てるシードを候補から重複なく選ぶ"""
+    return sample(range(-(2**31), 2**31), count)
+
+
 class SongEngine:
     """音声合成器（core）の管理/実行/プロキシと音声合成フロー"""
 
@@ -276,14 +285,12 @@ class SongEngine:
             start = end
         return noise
 
-    def _sample_phoneme_seeds(self, candidates: range, count: int) -> list[int]:
-        """音素に割り当てるシードを候補から重複なく選ぶ"""
-        return sample(candidates, count)
-
     def create_phoneme_and_f0_and_volume(
         self,
         score: Score,
         style_id: StyleId,
+        *,
+        sample_phoneme_seeds: PhonemeSeedSampler = _sample_phoneme_seeds,
     ) -> tuple[list[FramePhoneme], list[float], list[float]]:
         """歌声合成用の楽譜・スタイルIDに基づいてフレームごとの音素・音高・音量を生成する"""
         notes = score.notes
@@ -313,9 +320,7 @@ class SongEngine:
         seedings: list[Seeding | None] = (
             [
                 Seeding(seed=seed, offset=0)
-                for seed in self._sample_phoneme_seeds(
-                    range(-(2**31), 2**31), len(phonemes_array)
-                )
+                for seed in sample_phoneme_seeds(len(phonemes_array))
             ]
             if has_sing_v2_api
             else [None] * len(phonemes_array)
@@ -473,10 +478,5 @@ def make_song_engines_from_cores(core_manager: CoreManager) -> SongEngineManager
     """コア一覧からSongエンジン一覧を生成する"""
     song_engines = SongEngineManager()
     for ver, core in core_manager.items():
-        if ver == MOCK_CORE_VERSION:
-            from ..dev.song_engine.mock import MockSongEngine
-
-            song_engines.register_engine(MockSongEngine(), ver)
-        else:
-            song_engines.register_engine(SongEngine(core.core), ver)
+        song_engines.register_engine(SongEngine(core.core), ver)
     return song_engines

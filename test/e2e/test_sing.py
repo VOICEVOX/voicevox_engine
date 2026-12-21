@@ -7,7 +7,7 @@ from test.utility import hash_wave_floats_from_wav_bytes
 
 
 def test_楽譜とキャラクターIDから音声を合成できる(
-    client: TestClient, snapshot: SnapshotAssertion
+    snapshot_song_client: TestClient, snapshot: SnapshotAssertion
 ) -> None:
     # 楽譜とキャラクター ID から FrameAudioQuery を生成する
     score = {
@@ -19,13 +19,13 @@ def test_楽譜とキャラクターIDから音声を合成できる(
             {"key": None, "frame_length": 10, "lyric": ""},
         ]
     }
-    frame_audio_query_res = client.post(
+    frame_audio_query_res = snapshot_song_client.post(
         "/sing_frame_audio_query", params={"speaker": 7}, json=score
     )
     frame_audio_query = frame_audio_query_res.json()
 
     # FrameAudioQuery から音声波形を生成する
-    frame_synthesis_res = client.post(
+    frame_synthesis_res = snapshot_song_client.post(
         "/frame_synthesis", params={"speaker": 7}, json=frame_audio_query
     )
 

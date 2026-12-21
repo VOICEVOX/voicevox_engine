@@ -7,9 +7,13 @@ import numpy as np
 from syrupy.assertion import SnapshotAssertion
 
 from test.unit.tts_pipeline.tts_utils import gen_mora, sec
-from test.utility import pydantic_to_native_type, round_floats, summarize_big_ndarray
+from test.utility import (
+    pydantic_to_native_type,
+    round_floats,
+    sample_snapshot_phoneme_seeds,
+    summarize_big_ndarray,
+)
 from voicevox_engine.dev.core.mock import MockCoreWrapper
-from voicevox_engine.dev.song_engine.mock import MockSongEngine
 from voicevox_engine.metas.metas import StyleId
 from voicevox_engine.model import AudioQuery
 from voicevox_engine.tts_pipeline.model import (
@@ -19,6 +23,7 @@ from voicevox_engine.tts_pipeline.model import (
     Note,
     Score,
 )
+from voicevox_engine.tts_pipeline.song_engine import SongEngine
 from voicevox_engine.tts_pipeline.tts_engine import (
     TTSEngine,
     _apply_interrogative_upspeak,
@@ -297,10 +302,12 @@ def test_mocked_create_phoneme_and_f0_and_volume_output(
 ) -> None:
     """モックされた `SongEngine.create_phoneme_and_f0_and_volume()` の出力スナップショットが一定である。"""
     # Inputs
-    song_engine = MockSongEngine()
+    song_engine = SongEngine(MockCoreWrapper())
     doremi_srore = _gen_doremi_score()
     # Outputs
-    result = song_engine.create_phoneme_and_f0_and_volume(doremi_srore, StyleId(7))
+    result = song_engine.create_phoneme_and_f0_and_volume(
+        doremi_srore, StyleId(7), sample_phoneme_seeds=sample_snapshot_phoneme_seeds
+    )
     # Tests
     assert snapshot_json(name="query") == round_floats(
         pydantic_to_native_type(result), round_value=2
@@ -313,10 +320,10 @@ def test_mocked_create_volume_from_phoneme_and_f0_output(
     """モックされた `SongEngine.create_volume_from_phoneme_and_f0()` の出力スナップショットが一定である。"""
     # NOTE: 入力生成の簡略化に別関数を呼び出すため、別関数が正しく動作しない場合テストが落ちる
     # Inputs
-    song_engine = MockSongEngine()
+    song_engine = SongEngine(MockCoreWrapper())
     doremi_srore = _gen_doremi_score()
     phonemes, f0s, _ = song_engine.create_phoneme_and_f0_and_volume(
-        doremi_srore, StyleId(7)
+        doremi_srore, StyleId(7), sample_phoneme_seeds=sample_snapshot_phoneme_seeds
     )
     # Outputs
     result = song_engine.create_volume_from_phoneme_and_f0(
@@ -332,10 +339,10 @@ def test_mocked_frame_synthesize_wave_output(
     """モックされた `SongEngine.frame_synthesize_wave()` の出力スナップショットが一定である。"""
     # NOTE: 入力生成の簡略化に別関数を呼び出すため、別関数が正しく動作しない場合テストが落ちる
     # Inputs
-    song_engine = MockSongEngine()
+    song_engine = SongEngine(MockCoreWrapper())
     doremi_srore = _gen_doremi_score()
     phonemes, f0, volume = song_engine.create_phoneme_and_f0_and_volume(
-        doremi_srore, StyleId(7)
+        doremi_srore, StyleId(7), sample_phoneme_seeds=sample_snapshot_phoneme_seeds
     )
     doremi_query = FrameAudioQuery(
         f0=f0,

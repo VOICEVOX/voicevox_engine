@@ -2,6 +2,7 @@
 
 import hashlib
 import io
+from random import Random
 from typing import Any
 
 import numpy as np
@@ -68,3 +69,12 @@ def hash_wave_floats_from_wav_bytes(wav_bytes: bytes) -> str:
     # NOTE: Linux-Windows 数値精度問題に対するワークアラウンド
     wave = round_floats(wave, 2)
     return "MD5:" + hashlib.md5(np.array(wave).tobytes()).hexdigest()
+
+
+def sample_snapshot_phoneme_seeds(count: int) -> list[int]:
+    """スナップショット用の音素シードを一定の順序で選ぶ。"""
+    candidate_count = max(2048, count)
+    candidate_start = -(candidate_count // 2)
+    return Random(0).sample(
+        range(candidate_start, candidate_start + candidate_count), count
+    )
