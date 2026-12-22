@@ -1,4 +1,4 @@
-"""製品版に同梱する VVM のモデル形式を確認する。"""
+"""製品版に同梱する VVM のファイル形式を確認する。"""
 
 import argparse
 import json
@@ -7,9 +7,7 @@ from zipfile import ZipFile
 
 
 def _check_vvms(vvm_dir: Path) -> None:
-    vvm_paths = sorted(
-        vvm_dir.rglob("*.vvm", case_sensitive=False, recurse_symlinks=True)
-    )
+    vvm_paths = sorted(vvm_dir.rglob("*.vvm"))
     if len(vvm_paths) == 0:
         raise ValueError("同梱する VVM が見つかりません。")
 
@@ -25,19 +23,21 @@ def _check_vvm(vvm_path: Path) -> None:
     for domain_name, domain in manifest.items():
         if not isinstance(domain, dict):
             continue
-        for operation, model in domain.items():
-            if not isinstance(model, dict) or "type" not in model:
+
+        for operation, file in domain.items():
+            if not isinstance(file, dict) or "type" not in file:
                 continue
-            model_type = model["type"]
-            if model_type == "onnx":
-                raise ValueError(
-                    f"{vvm_path.name} の {domain_name}.{operation} が onnx 形式です。"
-                )
-            if model_type == "vv_bin":
+
+            file_type = file["type"]
+            if file_type == "vv_bin":
                 has_vv_bin = True
+            else:
+                raise ValueError(
+                    f"{vvm_path.name} の {domain_name}.{operation} が vv_bin 形式ではありません。"
+                )
 
     if not has_vv_bin:
-        raise ValueError(f"{vvm_path.name} に vv_bin 形式のモデルが見つかりません。")
+        raise ValueError(f"{vvm_path.name} に vv_bin 形式のファイルが見つかりません。")
 
 
 if __name__ == "__main__":
