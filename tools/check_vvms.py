@@ -21,21 +21,36 @@ def _check_vvm(vvm_path: Path) -> None:
     with ZipFile(vvm_path) as vvm:
         manifest: dict[str, object] = json.loads(vvm.read("manifest.json"))
 
-    has_model = False
+    model_fields = {
+        ("talk", "predict_duration"),
+        ("talk", "predict_intonation"),
+        ("talk", "decode"),
+        ("streaming_talk", "predict_duration"),
+        ("streaming_talk", "predict_intonation"),
+        ("streaming_talk", "generate_full_intermediate"),
+        ("streaming_talk", "render_audio_segment"),
+        ("singing_teacher", "predict_sing_consonant_length"),
+        ("singing_teacher", "predict_sing_f0"),
+        ("singing_teacher", "predict_sing_volume"),
+        ("frame_decode", "sf_decode"),
+    }
+    has_vv_bin = False
     for domain_name, domain in manifest.items():
         if not isinstance(domain, dict):
             continue
         for operation, model in domain.items():
-            if operation == "style_id_to_inner_voice_id":
+            if operation == "style_id_to_inner_voice_id" or not isinstance(model, dict):
                 continue
-            if not isinstance(model, dict) or model.get("type") != "vv_bin":
+            model_type = model.get("type")
+            if model_type == "onnx":
                 raise ValueError(
-                    f"{vvm_path.name} の {domain_name}.{operation} は製品版用のモデル形式ではありません。"
+                    f"{vvm_path.name} の {domain_name}.{operation} が onnx 形式です。"
                 )
-            has_model = True
+            if model_type == "vv_bin" and (domain_name, operation) in model_fields:
+                has_vv_bin = True
 
-    if not has_model:
-        raise ValueError(f"{vvm_path.name} にモデルが見つかりません。")
+    if not has_vv_bin:
+        raise ValueError(f"{vvm_path.name} に vv_bin 形式のモデルが見つかりません。")
 
 
 if __name__ == "__main__":
