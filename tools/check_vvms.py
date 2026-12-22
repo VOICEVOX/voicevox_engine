@@ -21,19 +21,6 @@ def _check_vvm(vvm_path: Path) -> None:
     with ZipFile(vvm_path) as vvm:
         manifest: dict[str, object] = json.loads(vvm.read("manifest.json"))
 
-    model_fields = {
-        ("talk", "predict_duration"),
-        ("talk", "predict_intonation"),
-        ("talk", "decode"),
-        ("streaming_talk", "predict_duration"),
-        ("streaming_talk", "predict_intonation"),
-        ("streaming_talk", "generate_full_intermediate"),
-        ("streaming_talk", "render_audio_segment"),
-        ("singing_teacher", "predict_sing_consonant_length"),
-        ("singing_teacher", "predict_sing_f0"),
-        ("singing_teacher", "predict_sing_volume"),
-        ("frame_decode", "sf_decode"),
-    }
     has_vv_bin = False
     for domain_name, domain in manifest.items():
         if not isinstance(domain, dict):
@@ -46,7 +33,7 @@ def _check_vvm(vvm_path: Path) -> None:
                 raise ValueError(
                     f"{vvm_path.name} の {domain_name}.{operation} が onnx 形式です。"
                 )
-            if model_type == "vv_bin" and (domain_name, operation) in model_fields:
+            if model_type == "vv_bin":
                 has_vv_bin = True
 
     if not has_vv_bin:
