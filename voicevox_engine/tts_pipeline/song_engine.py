@@ -252,7 +252,7 @@ class SongEngine:
     @property
     def default_sampling_rate(self) -> int:
         """合成される音声波形のデフォルトサンプリングレートを取得する。"""
-        return self._core.default_sampling_rate
+        return self._core.sing_sampling_rate
 
     @property
     def supported_devices(self) -> DeviceSupport | None:

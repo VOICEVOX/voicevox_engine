@@ -596,6 +596,18 @@ _CORE_API_TYPES = {
         ),
         restype=c_bool,
     ),
+    "sf_decode_forward_v2": _CoreApiType(
+        argtypes=(
+            c_int64,
+            POINTER(c_int64),
+            POINTER(c_float),
+            POINTER(c_float),
+            POINTER(c_float),
+            POINTER(c_int64),
+            POINTER(c_float),
+        ),
+        restype=c_bool,
+    ),
     "last_error_message": _CoreApiType(
         argtypes=(),
         restype=c_char_p,
@@ -933,7 +945,7 @@ class CoreWrapper:
     def has_sing_v2_api(self) -> bool:
         """ソング V2 の API が存在するかを返す。"""
         # NOTE: コアから VVM の世代を取得できないため、ソング V2 の API を持つコアで
-        # V1 専用の VVM を使うと音高と音量の推論に失敗する
+        # V1 専用の VVM を使うとソングの音高・音量・音声波形の生成に失敗する
         return self.api_exists["predict_sing_f0_forward_v2"]
 
     def generate_initial_noise(
@@ -1229,6 +1241,54 @@ class CoreWrapper:
                     f0.ctypes.data_as(POINTER(c_float)),
                     volume.ctypes.data_as(POINTER(c_float)),
                     style_id.ctypes.data_as(POINTER(c_long)),
+                    output.ctypes.data_as(POINTER(c_float)),
+                )
+            )
+            return output
+        raise OldCoreError
+
+    def sf_decode_forward_v2(
+        self,
+        length: int,
+        phoneme: NDArray[np.int64],
+        f0: NDArray[np.float32],
+        volume: NDArray[np.float32],
+        tension: NDArray[np.float32],
+        style_id: NDArray[np.int64],
+    ) -> NDArray[np.float32]:
+        """
+        フレームごとの音素・音高・音量・テンションから波形を求める。
+
+        Parameters
+        ----------
+        length : int
+            フレームの長さ
+        phoneme : NDArray[np.int64]
+            フレームごとの音素
+        f0 : NDArray[np.float32]
+            フレームごとの音高
+        volume : NDArray[np.float32]
+            フレームごとの音量
+        tension : NDArray[np.float32]
+            フレームごとのテンション
+        style_id : NDArray[np.int64]
+            スタイル番号
+
+        Returns
+        -------
+        output : NDArray[np.float32]
+            音声波形
+        """
+        if self.api_exists["sf_decode_forward_v2"]:
+            output = np.zeros((length * 512,), dtype=np.float32)
+            self.assert_core_success(
+                self.core.sf_decode_forward_v2(
+                    c_int64(length),
+                    phoneme.ctypes.data_as(POINTER(c_int64)),
+                    f0.ctypes.data_as(POINTER(c_float)),
+                    volume.ctypes.data_as(POINTER(c_float)),
+                    tension.ctypes.data_as(POINTER(c_float)),
+                    style_id.ctypes.data_as(POINTER(c_int64)),
                     output.ctypes.data_as(POINTER(c_float)),
                 )
             )

@@ -317,6 +317,25 @@ class MockCoreWrapper(CoreWrapper):
             ] * 256
         return np.array(result, dtype=np.float32)
 
+    def sf_decode_forward_v2(
+        self,
+        length: int,
+        phoneme: NDArray[np.int64],
+        f0: NDArray[np.float32],
+        volume: NDArray[np.float32],
+        tension: NDArray[np.float32],
+        style_id: NDArray[np.int64],
+    ) -> NDArray[np.float32]:
+        """入力からダミー音声波形を生成する"""
+        result: list[NDArray[np.float32]] = []
+        for i in range(length):
+            result += [
+                (f0[0, i] / 440) * volume[0, i] * (phoneme[0, i] / 40)
+                + style_id
+                + tension[0, i]
+            ] * 512
+        return np.array(result, dtype=np.float32)
+
     def supported_devices(self) -> str:
         """コアが対応するデバイスの情報をJSON文字列として取得する。"""
         return json.dumps({"cpu": True, "cuda": False, "dml": False})
