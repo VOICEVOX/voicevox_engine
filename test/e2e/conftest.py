@@ -10,27 +10,18 @@ import yaml
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from test.utility import sample_snapshot_phoneme_seeds
 from voicevox_engine.app.application import generate_app
 from voicevox_engine.core.core_initializer import initialize_cores
 from voicevox_engine.engine_manifest import load_manifest
 from voicevox_engine.library.library_manager import LibraryManager
-from voicevox_engine.metas.metas import StyleId
 from voicevox_engine.preset.preset_manager import PresetManager
 from voicevox_engine.setting.setting_manager import SettingHandler
-from voicevox_engine.tts_pipeline.model import FramePhoneme, Score
-from voicevox_engine.tts_pipeline.song_engine import (
-    PhonemeSeedSampler,
-    SongEngine,
-    SongEngineManager,
-    make_song_engines_from_cores,
-)
+from voicevox_engine.tts_pipeline.song_engine import make_song_engines_from_cores
 from voicevox_engine.tts_pipeline.tts_engine import make_tts_engines_from_cores
 from voicevox_engine.user_dict.user_dict_manager import (
     DEFAULT_DICT_PATH,
     UserDictionary,
 )
-from voicevox_engine.utility.core_version_utility import MOCK_CORE_VERSION
 from voicevox_engine.utility.path_utility import engine_manifest_path, get_save_dir
 
 
@@ -91,32 +82,6 @@ def app(app_params: dict[str, Any]) -> FastAPI:
 def client(app: FastAPI) -> TestClient:
     """HTTP リクエストを VOICEVOX ENGINE へ送信するクライアントを生成する。"""
     return TestClient(app)
-
-
-class _SnapshotSongEngine(SongEngine):
-    """歌唱クエリの音素シードを固定するテスト用エンジン。"""
-
-    def create_phoneme_and_f0_and_volume(
-        self,
-        score: Score,
-        style_id: StyleId,
-        *,
-        sample_phoneme_seeds: PhonemeSeedSampler = sample_snapshot_phoneme_seeds,
-    ) -> tuple[list[FramePhoneme], list[float], list[float]]:
-        """スナップショット用の音素シードを既定にして音素・音高・音量を生成する。"""
-        return super().create_phoneme_and_f0_and_volume(
-            score, style_id, sample_phoneme_seeds=sample_phoneme_seeds
-        )
-
-
-@pytest.fixture
-def snapshot_song_client(app_params: dict[str, Any]) -> TestClient:
-    """歌唱クエリの音素シードを固定するテスト用クライアントを生成する。"""
-    mock_core = app_params["core_manager"].get_core(MOCK_CORE_VERSION).core
-    song_engines = SongEngineManager()
-    song_engines.register_engine(_SnapshotSongEngine(mock_core), MOCK_CORE_VERSION)
-    snapshot_app_params = {**app_params, "song_engines": song_engines}
-    return TestClient(generate_app(**snapshot_app_params))
 
 
 def _generate_preset(preset_path: Path) -> None:

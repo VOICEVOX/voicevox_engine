@@ -2,7 +2,6 @@
 
 import warnings
 from collections import Counter
-from collections.abc import Callable
 from random import randint, sample
 from typing import Any, Final, Literal
 
@@ -238,9 +237,6 @@ def _warn_duplicate_seeds(phonemes: list[FramePhoneme]) -> None:
         warnings.warn(msg, stacklevel=1)
 
 
-type PhonemeSeedSampler = Callable[[int], list[int]]
-
-
 def _sample_phoneme_seeds(count: int) -> list[int]:
     """音素に割り当てるシードを候補から重複なく選ぶ"""
     return sample(range(-(2**31), 2**31), count)
@@ -287,8 +283,6 @@ class SongEngine:
         self,
         score: Score,
         style_id: StyleId,
-        *,
-        sample_phoneme_seeds: PhonemeSeedSampler = _sample_phoneme_seeds,
     ) -> tuple[list[FramePhoneme], list[float], list[float]]:
         """歌声合成用の楽譜・スタイルIDに基づいてフレームごとの音素・音高・音量を生成する"""
         notes = score.notes
@@ -318,7 +312,7 @@ class SongEngine:
         seedings: list[Seeding | None] = (
             [
                 Seeding(seed=seed, offset=0)
-                for seed in sample_phoneme_seeds(len(phonemes_array))
+                for seed in _sample_phoneme_seeds(len(phonemes_array))
             ]
             if has_sing_v2_api
             else [None] * len(phonemes_array)

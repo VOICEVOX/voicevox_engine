@@ -8,9 +8,9 @@ from syrupy.assertion import SnapshotAssertion
 
 from test.unit.tts_pipeline.tts_utils import gen_mora, sec
 from test.utility import (
+    fixed_random_seed,
     pydantic_to_native_type,
     round_floats,
-    sample_snapshot_phoneme_seeds,
     summarize_big_ndarray,
 )
 from voicevox_engine.dev.core.mock import MockCoreWrapper
@@ -305,9 +305,8 @@ def test_mocked_create_phoneme_and_f0_and_volume_output(
     song_engine = SongEngine(MockCoreWrapper())
     doremi_srore = _gen_doremi_score()
     # Outputs
-    result = song_engine.create_phoneme_and_f0_and_volume(
-        doremi_srore, StyleId(7), sample_phoneme_seeds=sample_snapshot_phoneme_seeds
-    )
+    with fixed_random_seed(0):
+        result = song_engine.create_phoneme_and_f0_and_volume(doremi_srore, StyleId(7))
     # Tests
     assert snapshot_json(name="query") == round_floats(
         pydantic_to_native_type(result), round_value=2
@@ -322,9 +321,10 @@ def test_mocked_create_volume_from_phoneme_and_f0_output(
     # Inputs
     song_engine = SongEngine(MockCoreWrapper())
     doremi_srore = _gen_doremi_score()
-    phonemes, f0s, _ = song_engine.create_phoneme_and_f0_and_volume(
-        doremi_srore, StyleId(7), sample_phoneme_seeds=sample_snapshot_phoneme_seeds
-    )
+    with fixed_random_seed(0):
+        phonemes, f0s, _ = song_engine.create_phoneme_and_f0_and_volume(
+            doremi_srore, StyleId(7)
+        )
     # Outputs
     result = song_engine.create_volume_from_phoneme_and_f0(
         doremi_srore, phonemes, f0s, StyleId(7)
@@ -341,9 +341,10 @@ def test_mocked_frame_synthesize_wave_output(
     # Inputs
     song_engine = SongEngine(MockCoreWrapper())
     doremi_srore = _gen_doremi_score()
-    phonemes, f0, volume = song_engine.create_phoneme_and_f0_and_volume(
-        doremi_srore, StyleId(7), sample_phoneme_seeds=sample_snapshot_phoneme_seeds
-    )
+    with fixed_random_seed(0):
+        phonemes, f0, volume = song_engine.create_phoneme_and_f0_and_volume(
+            doremi_srore, StyleId(7)
+        )
     doremi_query = FrameAudioQuery(
         f0=f0,
         volume=volume,
