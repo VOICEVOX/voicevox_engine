@@ -410,6 +410,14 @@
             "title": "Phonemes",
             "type": "array"
           },
+          "tension": {
+            "description": "フレームごとのテンション。省略時は全フレームを 0.0 とする。",
+            "items": {
+              "type": "number"
+            },
+            "title": "Tension",
+            "type": "array"
+          },
           "volume": {
             "description": "フレームごとの音量",
             "items": {
@@ -1096,6 +1104,11 @@
           "sing": {
             "description": "歌唱音声合成",
             "title": "Sing",
+            "type": "boolean"
+          },
+          "sing_tension": {
+            "description": "歌唱のフレームごとのテンション",
+            "title": "Sing Tension",
             "type": "boolean"
           },
           "song_phoneme_seeding": {

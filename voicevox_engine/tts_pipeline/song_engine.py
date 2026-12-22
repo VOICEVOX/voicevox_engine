@@ -34,8 +34,10 @@ class SongInvalidInputError(Exception):
 
 def _frame_query_to_sf_decoder_feature(
     query: FrameAudioQuery,
-) -> tuple[NDArray[np.int64], NDArray[np.float32], NDArray[np.float32]]:
-    """歌声合成用のクエリからフレームごとの音素・音高・音量を得る"""
+) -> tuple[
+    NDArray[np.int64], NDArray[np.float32], NDArray[np.float32], NDArray[np.float32]
+]:
+    """歌声合成用のクエリからフレームごとの音素・音高・音量・テンションを得る"""
     # 各データを分解・numpy配列に変換する
     phonemes = []
     phoneme_lengths = []
@@ -54,8 +56,9 @@ def _frame_query_to_sf_decoder_feature(
     frame_phonemes = np.repeat(phonemes_array, phoneme_lengths_array)
     f0s = np.array(query.f0, dtype=np.float32)
     volumes = np.array(query.volume, dtype=np.float32)
+    tensions = np.array(query.tension, dtype=np.float32)
 
-    return frame_phonemes, f0s, volumes
+    return frame_phonemes, f0s, volumes, tensions
 
 
 def _notes_to_keys_and_phonemes(
@@ -339,8 +342,9 @@ class SongEngine:
 
         # コアを用いて音量を生成する
         # FIXME: 変数名のsいらない？
+        tensions = np.zeros(len(frame_phonemes), dtype=np.float32)
         volumes = self._core.safe_predict_sing_volume_forward(
-            frame_phonemes, frame_keys, f0s, initial_noise, style_id
+            frame_phonemes, frame_keys, f0s, tensions, initial_noise, style_id
         )
 
         # mypyの型チェックを通すために明示的に型を付ける
@@ -381,13 +385,15 @@ class SongEngine:
         score: Score,
         phonemes: list[FramePhoneme],
         f0s: list[float],
+        tensions: list[float],
         style_id: StyleId,
     ) -> list[float]:
-        """歌声合成用の音素・音高・スタイルIDに基づいて音量を生成する"""
+        """歌声合成用の音素・音高・テンション・スタイルIDに基づいて音量を生成する"""
         frame_phonemes, frame_keys = _notes_and_phonemes_to_frame_features(
             score.notes, phonemes
         )
         f0_array = np.array(f0s, dtype=np.float32)
+        tension_array = np.array(tensions, dtype=np.float32)
 
         _warn_duplicate_seeds(phonemes)
         initial_noise = (
@@ -398,7 +404,7 @@ class SongEngine:
 
         # コアを用いて音量を生成する
         volumes = self._core.safe_predict_sing_volume_forward(
-            frame_phonemes, frame_keys, f0_array, initial_noise, style_id
+            frame_phonemes, frame_keys, f0_array, tension_array, initial_noise, style_id
         )
 
         # mypyの型チェックを通すために明示的に型を付ける
@@ -412,9 +418,9 @@ class SongEngine:
         style_id: StyleId,
     ) -> NDArray[np.float32]:
         """歌声合成用のクエリ・スタイルIDに基づいて音声波形を生成する"""
-        phoneme, f0, volume = _frame_query_to_sf_decoder_feature(query)
+        phoneme, f0, volume, tension = _frame_query_to_sf_decoder_feature(query)
         raw_wave, sr_raw_wave = self._core.safe_sf_decode_forward(
-            phoneme, f0, volume, style_id
+            phoneme, f0, volume, tension, style_id
         )
         wave = raw_wave_to_output_wave(query, raw_wave, sr_raw_wave)
         return wave

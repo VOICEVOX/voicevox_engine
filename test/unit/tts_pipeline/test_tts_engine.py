@@ -327,9 +327,10 @@ def test_mocked_create_volume_from_phoneme_and_f0_output(
         phonemes, f0s, _ = song_engine.create_phoneme_and_f0_and_volume(
             doremi_srore, StyleId(7)
         )
+    tensions = [0.5] * len(f0s)
     # Outputs
     result = song_engine.create_volume_from_phoneme_and_f0(
-        doremi_srore, phonemes, f0s, StyleId(7)
+        doremi_srore, phonemes, f0s, tensions, StyleId(7)
     )
     # Tests
     assert snapshot_json == round_floats(result, round_value=2)
@@ -351,6 +352,7 @@ def test_mocked_frame_synthesize_wave_output(
         f0=f0,
         volume=volume,
         phonemes=phonemes,
+        tension=[0.5] * len(f0),
         volumeScale=1.3,
         outputSamplingRate=12000,
         outputStereo=False,
