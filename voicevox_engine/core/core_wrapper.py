@@ -939,7 +939,23 @@ class CoreWrapper:
     def generate_initial_noise(
         self, length: int, seed: int, offset: int
     ) -> NDArray[np.float32]:
-        """シード値とオフセットから初期ノイズを生成する。同じシード値でオフセットを1増やすと、乱数列の開始位置が1フレーム進む。"""
+        """
+        シード値とオフセットから初期ノイズを生成する。
+
+        Parameters
+        ----------
+        length : int
+            フレームの長さ
+        seed : int
+            乱数シード値
+        offset : int
+            乱数列のオフセット。同じシード値でオフセットを1増やすと、乱数列の開始位置が1フレーム進む。
+
+        Returns
+        -------
+        output : NDArray[np.float32]
+            フレームごとの初期ノイズ
+        """
         if self.api_exists["generate_initial_noise"]:
             output = np.zeros((length,), dtype=np.float32)
             self.core.generate_initial_noise(
@@ -1043,7 +1059,27 @@ class CoreWrapper:
         initial_noise: NDArray[np.float32],
         style_id: NDArray[np.int64],
     ) -> NDArray[np.float32]:
-        """音素列・ノート列・初期ノイズから、楽譜の音高との差をフレームごとに求める。"""
+        """
+        フレームごとの音素列・ノート列・初期ノイズから楽譜の音高との差を求める。
+
+        Parameters
+        ----------
+        length : int
+            フレームの長さ
+        phoneme : NDArray[np.int64]
+            フレームごとの音素
+        note : NDArray[np.int64]
+            フレームごとのノート
+        initial_noise : NDArray[np.float32]
+            フレームごとの初期ノイズ
+        style_id : NDArray[np.int64]
+            スタイル番号
+
+        Returns
+        -------
+        output : NDArray[np.float32]
+            フレームごとの楽譜の音高との差
+        """
         if self.api_exists["predict_sing_f0_forward_v2"]:
             output = np.zeros((length,), dtype=np.float32)
             self.assert_core_success(
@@ -1113,7 +1149,31 @@ class CoreWrapper:
         initial_noise: NDArray[np.float32],
         style_id: NDArray[np.int64],
     ) -> NDArray[np.float32]:
-        """フレームごとの音素列・ノート列・音高・テンション・初期ノイズからフレームごとの音量を求める。"""
+        """
+        フレームごとの音素列・ノート列・音高・テンション・初期ノイズからフレームごとの音量を求める。
+
+        Parameters
+        ----------
+        length : int
+            フレームの長さ
+        phoneme : NDArray[np.int64]
+            フレームごとの音素
+        note : NDArray[np.int64]
+            フレームごとのノート
+        f0 : NDArray[np.float32]
+            フレームごとの音高
+        tension : NDArray[np.float32]
+            フレームごとのテンション
+        initial_noise : NDArray[np.float32]
+            フレームごとの初期ノイズ
+        style_id : NDArray[np.int64]
+            スタイル番号
+
+        Returns
+        -------
+        output : NDArray[np.float32]
+            フレームごとの音量
+        """
         if self.api_exists["predict_sing_volume_forward_v2"]:
             output = np.zeros((length,), dtype=np.float32)
             self.assert_core_success(
