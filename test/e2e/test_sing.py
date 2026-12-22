@@ -19,7 +19,7 @@ def test_楽譜とキャラクターIDから音声を合成できる(
             {"key": None, "frame_length": 10, "lyric": ""},
         ]
     }
-    with fixed_random_seed(0):
+    with fixed_random_seed():
         frame_audio_query_res = client.post(
             "/sing_frame_audio_query", params={"speaker": 7}, json=score
         )
@@ -61,12 +61,10 @@ def test_歌唱クエリのシードを再送すると音高と音量を再現�
 
     # 楽譜と FrameAudioQuery から音高と音量を再生成する
     body = {"score": score, "frame_audio_query": frame_audio_query}
-    sing_frame_f0_res = client.post("/sing_frame_f0", params={"speaker": 9}, json=body)
-    assert sing_frame_f0_res.status_code == 200
-    assert sing_frame_f0_res.json() == frame_audio_query["f0"]
+    f0_res = client.post("/sing_frame_f0", params={"speaker": 9}, json=body)
+    assert f0_res.status_code == 200
+    assert f0_res.json() == frame_audio_query["f0"]
 
-    sing_frame_volume_res = client.post(
-        "/sing_frame_volume", params={"speaker": 9}, json=body
-    )
-    assert sing_frame_volume_res.status_code == 200
-    assert sing_frame_volume_res.json() == frame_audio_query["volume"]
+    volume_res = client.post("/sing_frame_volume", params={"speaker": 9}, json=body)
+    assert volume_res.status_code == 200
+    assert volume_res.json() == frame_audio_query["volume"]

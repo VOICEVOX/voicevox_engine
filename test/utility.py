@@ -74,7 +74,7 @@ def hash_wave_floats_from_wav_bytes(wav_bytes: bytes) -> str:
 
 
 @contextmanager
-def fixed_random_seed(seed: int) -> Iterator[None]:
+def fixed_random_seed(seed: int = 0) -> Iterator[None]:
     """乱数シードを固定する。"""
     state = random.getstate()
     try:

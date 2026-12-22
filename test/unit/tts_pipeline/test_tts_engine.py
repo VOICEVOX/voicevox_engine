@@ -305,7 +305,7 @@ def test_mocked_create_phoneme_and_f0_and_volume_output(
     song_engine = SongEngine(MockCoreWrapper())
     doremi_srore = _gen_doremi_score()
     # Outputs
-    with fixed_random_seed(0):
+    with fixed_random_seed():
         result = song_engine.create_phoneme_and_f0_and_volume(doremi_srore, StyleId(7))
     # Tests
     assert snapshot_json(name="query") == round_floats(
@@ -321,7 +321,7 @@ def test_mocked_create_volume_from_phoneme_and_f0_output(
     # Inputs
     song_engine = SongEngine(MockCoreWrapper())
     doremi_srore = _gen_doremi_score()
-    with fixed_random_seed(0):
+    with fixed_random_seed():
         phonemes, f0s, _ = song_engine.create_phoneme_and_f0_and_volume(
             doremi_srore, StyleId(7)
         )
@@ -341,7 +341,7 @@ def test_mocked_frame_synthesize_wave_output(
     # Inputs
     song_engine = SongEngine(MockCoreWrapper())
     doremi_srore = _gen_doremi_score()
-    with fixed_random_seed(0):
+    with fixed_random_seed():
         phonemes, f0, volume = song_engine.create_phoneme_and_f0_and_volume(
             doremi_srore, StyleId(7)
         )
