@@ -7,7 +7,12 @@ import numpy as np
 from syrupy.assertion import SnapshotAssertion
 
 from test.unit.tts_pipeline.tts_utils import gen_mora, sec
-from test.utility import pydantic_to_native_type, round_floats, summarize_big_ndarray
+from test.utility import (
+    fixed_random_seed,
+    pydantic_to_native_type,
+    round_floats,
+    summarize_big_ndarray,
+)
 from voicevox_engine.dev.core.mock import MockCoreWrapper
 from voicevox_engine.metas.metas import StyleId
 from voicevox_engine.model import AudioQuery
@@ -302,7 +307,8 @@ def test_mocked_create_phoneme_and_f0_and_volume_output(
     song_engine = SongEngine(MockCoreWrapper())
     doremi_srore = _gen_doremi_score()
     # Outputs
-    result = song_engine.create_phoneme_and_f0_and_volume(doremi_srore, StyleId(7))
+    with fixed_random_seed():
+        result = song_engine.create_phoneme_and_f0_and_volume(doremi_srore, StyleId(7))
     # Tests
     assert snapshot_json(name="query") == round_floats(
         pydantic_to_native_type(result), round_value=2
@@ -317,9 +323,10 @@ def test_mocked_create_volume_from_phoneme_and_f0_output(
     # Inputs
     song_engine = SongEngine(MockCoreWrapper())
     doremi_srore = _gen_doremi_score()
-    phonemes, f0s, _ = song_engine.create_phoneme_and_f0_and_volume(
-        doremi_srore, StyleId(7)
-    )
+    with fixed_random_seed():
+        phonemes, f0s, _ = song_engine.create_phoneme_and_f0_and_volume(
+            doremi_srore, StyleId(7)
+        )
     # Outputs
     result = song_engine.create_volume_from_phoneme_and_f0(
         doremi_srore, phonemes, f0s, StyleId(7)
@@ -336,22 +343,23 @@ def test_mocked_frame_synthesize_wave_output(
     # Inputs
     song_engine = SongEngine(MockCoreWrapper())
     doremi_srore = _gen_doremi_score()
-    phonemes, f0, volume = song_engine.create_phoneme_and_f0_and_volume(
-        doremi_srore, StyleId(7)
-    )
+    with fixed_random_seed():
+        phonemes, f0, volume = song_engine.create_phoneme_and_f0_and_volume(
+            doremi_srore, StyleId(7)
+        )
     doremi_query = FrameAudioQuery(
         f0=f0,
         volume=volume,
         phonemes=phonemes,
         volumeScale=1.3,
-        outputSamplingRate=1200,
+        outputSamplingRate=12000,
         outputStereo=False,
     )
     # Outputs
     result_wave = song_engine.frame_synthesize_wave(doremi_query, StyleId(7))
     # Tests
-    assert snapshot_json(name="wave") == round_floats(
-        result_wave.tolist(), round_value=2
+    assert snapshot_json(name="wave") == summarize_big_ndarray(
+        round_floats(result_wave, round_value=2)
     )
 
 
