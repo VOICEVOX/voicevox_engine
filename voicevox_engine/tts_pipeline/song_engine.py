@@ -470,5 +470,10 @@ def make_song_engines_from_cores(core_manager: CoreManager) -> SongEngineManager
     """コア一覧からSongエンジン一覧を生成する"""
     song_engines = SongEngineManager()
     for ver, core in core_manager.items():
-        song_engines.register_engine(SongEngine(core.core), ver)
+        if ver == MOCK_CORE_VERSION:
+            from ..dev.song_engine.mock import MockSongEngine
+
+            song_engines.register_engine(MockSongEngine(), ver)
+        else:
+            song_engines.register_engine(SongEngine(core.core), ver)
     return song_engines
