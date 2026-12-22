@@ -12,6 +12,17 @@ import soundfile as sf
 from fastapi.encoders import jsonable_encoder
 
 
+@contextmanager
+def fixed_random_seed(seed: int = 0) -> Iterator[None]:
+    """乱数シードを固定する。"""
+    state = random.getstate()
+    try:
+        random.seed(seed)
+        yield
+    finally:
+        random.setstate(state)
+
+
 def round_floats(value: Any, round_value: int) -> Any:
     """floatの小数点以下を再帰的に丸める。"""
     match value:
@@ -71,14 +82,3 @@ def hash_wave_floats_from_wav_bytes(wav_bytes: bytes) -> str:
     # NOTE: Linux-Windows 数値精度問題に対するワークアラウンド
     wave = round_floats(wave, 2)
     return "MD5:" + hashlib.md5(np.array(wave).tobytes()).hexdigest()
-
-
-@contextmanager
-def fixed_random_seed(seed: int = 0) -> Iterator[None]:
-    """乱数シードを固定する。"""
-    state = random.getstate()
-    try:
-        random.seed(seed)
-        yield
-    finally:
-        random.setstate(state)
