@@ -26,9 +26,9 @@ def _check_vvm(vvm_path: Path) -> None:
         if not isinstance(domain, dict):
             continue
         for operation, model in domain.items():
-            if operation == "style_id_to_inner_voice_id" or not isinstance(model, dict):
+            if not isinstance(model, dict) or "type" not in model:
                 continue
-            model_type = model.get("type")
+            model_type = model["type"]
             if model_type == "onnx":
                 raise ValueError(
                     f"{vvm_path.name} の {domain_name}.{operation} が onnx 形式です。"
