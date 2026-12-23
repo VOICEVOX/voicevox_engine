@@ -135,10 +135,12 @@ class MockCoreWrapper(CoreWrapper):
         # TODO: トークスタイル以外はエラーにする
 
         # 入力値を反映し、長さが 256 倍であるダミー配列を出力する
-        result: list[NDArray[np.float32]] = []
+        result: list[float] = []
         for i in range(length):
             result += [
-                f0[i, 0] * (np.where(phoneme[i] == 1)[0] / phoneme_size) + style_id
+                (
+                    f0[i, 0] * (np.where(phoneme[i] == 1)[0] / phoneme_size) + style_id
+                ).item()
             ] * 256
         return np.array(result, dtype=np.float32)
 
@@ -261,10 +263,12 @@ class MockCoreWrapper(CoreWrapper):
     ) -> NDArray[np.float32]:
         """入力からダミー音声波形を生成する"""
         # 入力値を反映し、長さが 256 倍であるダミー配列を出力する
-        result: list[NDArray[np.float32]] = []
+        result: list[float] = []
         for i in range(length):
             result += [
-                (f0[0, i] / 440) * volume[0, i] * (phoneme[0, i] / 40) + style_id
+                (
+                    (f0[0, i] / 440) * volume[0, i] * (phoneme[0, i] / 40) + style_id
+                ).item()
             ] * 256
         return np.array(result, dtype=np.float32)
 
