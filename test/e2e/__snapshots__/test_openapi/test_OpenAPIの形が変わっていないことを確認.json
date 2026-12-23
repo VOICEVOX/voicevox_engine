@@ -422,7 +422,7 @@
                 "type": "null"
               }
             ],
-            "description": "フレームごとのテンション。null の場合は全フレームを 0.0 とする。",
+            "description": "フレームごとのテンション",
             "title": "Tension"
           },
           "volume": {

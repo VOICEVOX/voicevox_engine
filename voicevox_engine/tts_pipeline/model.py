@@ -115,8 +115,7 @@ class FrameAudioQuery(BaseModel):
 
     f0: list[float] = Field(description="フレームごとの基本周波数")
     tension: list[float] | None = Field(
-        default=None,
-        description="フレームごとのテンション。null の場合は全フレームを 0.0 とする。",
+        default=None, description="フレームごとのテンション"
     )
     volume: list[float] = Field(description="フレームごとの音量")
     phonemes: list[FramePhoneme] = Field(description="音素のリスト")
