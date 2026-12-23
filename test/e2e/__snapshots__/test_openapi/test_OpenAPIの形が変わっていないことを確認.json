@@ -1078,9 +1078,9 @@
             "title": "Adjust Pitch Scale",
             "type": "boolean"
           },
-          "adjust_song_tension": {
+          "adjust_song_frame_tension": {
             "description": "歌唱のフレームごとのテンションの調整",
-            "title": "Adjust Song Tension",
+            "title": "Adjust Song Frame Tension",
             "type": "boolean"
           },
           "adjust_speed_scale": {
