@@ -674,6 +674,7 @@ class CoreWrapper:
     ) -> None:
         """コアを利用可能にする。"""
         self.default_sampling_rate = 24000
+        self.default_song_sampling_rate = 48000
         self.audio_feature_margin_width = 14
         self.audio_feature_dimension = 80
 
@@ -945,7 +946,7 @@ class CoreWrapper:
     def has_sing_v2_api(self) -> bool:
         """ソング V2 の API が存在するかを返す。"""
         # NOTE: コアから VVM の世代を取得できないため、ソング V2 の API を持つコアで
-        # V1 専用の VVM を使うとソングの音高・音量・音声波形の生成に失敗する
+        # 以前のソング用の VVM を使うと音高・音量・音声波形の生成に失敗する
         return self.api_exists["predict_sing_f0_forward_v2"]
 
     def generate_initial_noise(
@@ -954,6 +955,8 @@ class CoreWrapper:
         """
         シード値とオフセットから初期ノイズを生成する。
 
+        同じシード値でオフセットを1増やすと、乱数列の開始位置が1フレーム進む。
+
         Parameters
         ----------
         length : int
@@ -961,7 +964,7 @@ class CoreWrapper:
         seed : int
             乱数シード値
         offset : int
-            乱数列のオフセット。同じシード値でオフセットを1増やすと、乱数列の開始位置が1フレーム進む。
+            乱数列のオフセット
 
         Returns
         -------
@@ -1072,7 +1075,7 @@ class CoreWrapper:
         style_id: NDArray[np.int64],
     ) -> NDArray[np.float32]:
         """
-        フレームごとの音素列・ノート列・初期ノイズから楽譜の音高との差を求める。
+        フレームごとの音素列・ノート列・初期ノイズからフレームごとの楽譜の音高との差を求める。
 
         Parameters
         ----------

@@ -299,37 +299,39 @@ def test_mocked_synthesize_wave_stream_output(snapshot_json: SnapshotAssertion) 
     assert snapshot_json == summarize_big_ndarray(round_floats(result, round_value=2))
 
 
-def test_mocked_create_phoneme_and_f0_and_volume_output(
+def test_mocked_create_phoneme_and_f0_and_tension_and_volume_output(
     snapshot_json: SnapshotAssertion,
 ) -> None:
-    """モックされた `SongEngine.create_phoneme_and_f0_and_volume()` の出力スナップショットが一定である。"""
+    """モックされた `SongEngine.create_phoneme_and_f0_and_tension_and_volume()` の出力スナップショットが一定である。"""
     # Inputs
     song_engine = SongEngine(MockCoreWrapper())
     doremi_srore = _gen_doremi_score()
     # Outputs
     with fixed_random_seed():
-        result = song_engine.create_phoneme_and_f0_and_volume(doremi_srore, StyleId(7))
+        result = song_engine.create_phoneme_and_f0_and_tension_and_volume(
+            doremi_srore, StyleId(7)
+        )
     # Tests
     assert snapshot_json(name="query") == round_floats(
         pydantic_to_native_type(result), round_value=2
     )
 
 
-def test_mocked_create_volume_from_phoneme_and_f0_output(
+def test_mocked_create_volume_from_phoneme_and_f0_and_tension_output(
     snapshot_json: SnapshotAssertion,
 ) -> None:
-    """モックされた `SongEngine.create_volume_from_phoneme_and_f0()` の出力スナップショットが一定である。"""
+    """モックされた `SongEngine.create_volume_from_phoneme_and_f0_and_tension()` の出力スナップショットが一定である。"""
     # NOTE: 入力生成の簡略化に別関数を呼び出すため、別関数が正しく動作しない場合テストが落ちる
     # Inputs
     song_engine = SongEngine(MockCoreWrapper())
     doremi_srore = _gen_doremi_score()
     with fixed_random_seed():
-        phonemes, f0s, _ = song_engine.create_phoneme_and_f0_and_volume(
+        phonemes, f0s, _, _ = song_engine.create_phoneme_and_f0_and_tension_and_volume(
             doremi_srore, StyleId(7)
         )
     tensions = [0.5] * len(f0s)
     # Outputs
-    result = song_engine.create_volume_from_phoneme_and_f0(
+    result = song_engine.create_volume_from_phoneme_and_f0_and_tension(
         doremi_srore, phonemes, f0s, tensions, StyleId(7)
     )
     # Tests
@@ -345,14 +347,16 @@ def test_mocked_frame_synthesize_wave_output(
     song_engine = SongEngine(MockCoreWrapper())
     doremi_srore = _gen_doremi_score()
     with fixed_random_seed():
-        phonemes, f0, volume = song_engine.create_phoneme_and_f0_and_volume(
-            doremi_srore, StyleId(7)
+        phonemes, f0, _, volume = (
+            song_engine.create_phoneme_and_f0_and_tension_and_volume(
+                doremi_srore, StyleId(7)
+            )
         )
     doremi_query = FrameAudioQuery(
         f0=f0,
+        tension=[0.5] * len(f0),
         volume=volume,
         phonemes=phonemes,
-        tension=[0.5] * len(f0),
         volumeScale=1.3,
         outputSamplingRate=12000,
         outputStereo=False,

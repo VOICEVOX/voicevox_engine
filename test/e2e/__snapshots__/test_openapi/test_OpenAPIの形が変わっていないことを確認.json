@@ -411,12 +411,19 @@
             "type": "array"
           },
           "tension": {
-            "description": "フレームごとのテンション。省略時は全フレームを 0.0 とする。",
-            "items": {
-              "type": "number"
-            },
-            "title": "Tension",
-            "type": "array"
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "フレームごとのテンション。null の場合は全フレームを 0.0 とする。",
+            "title": "Tension"
           },
           "volume": {
             "description": "フレームごとの音量",
@@ -1071,6 +1078,11 @@
             "title": "Adjust Pitch Scale",
             "type": "boolean"
           },
+          "adjust_song_tension": {
+            "description": "歌唱のフレームごとのテンションの調整",
+            "title": "Adjust Song Tension",
+            "type": "boolean"
+          },
           "adjust_speed_scale": {
             "description": "全体の話速の調整",
             "title": "Adjust Speed Scale",
@@ -1104,11 +1116,6 @@
           "sing": {
             "description": "歌唱音声合成",
             "title": "Sing",
-            "type": "boolean"
-          },
-          "sing_tension": {
-            "description": "歌唱のフレームごとのテンション",
-            "title": "Sing Tension",
             "type": "boolean"
           },
           "song_phoneme_seeding": {

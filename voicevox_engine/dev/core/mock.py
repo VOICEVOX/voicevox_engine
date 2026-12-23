@@ -21,6 +21,7 @@ class MockCoreWrapper(CoreWrapper):
     ) -> None:
         """コアを利用可能にする。"""
         self.default_sampling_rate = 24000
+        self.default_song_sampling_rate = 48000
         self.audio_feature_margin_width = 14
         self.audio_feature_dimension = 80
 
@@ -310,12 +311,10 @@ class MockCoreWrapper(CoreWrapper):
     ) -> NDArray[np.float32]:
         """入力からダミー音声波形を生成する"""
         # 入力値を反映し、長さが 256 倍であるダミー配列を出力する
-        result: list[float] = []
+        result: list[NDArray[np.float32]] = []
         for i in range(length):
             result += [
-                (
-                    (f0[0, i] / 440) * volume[0, i] * (phoneme[0, i] / 40) + style_id
-                ).item()
+                (f0[0, i] / 440) * volume[0, i] * (phoneme[0, i] / 40) + style_id
             ] * 256
         return np.array(result, dtype=np.float32)
 
