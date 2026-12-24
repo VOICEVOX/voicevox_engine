@@ -37,6 +37,8 @@ class SupportedFeaturesJson:
     interrogative_upspeak: FeatureSupportJson
     synthesis_morphing: FeatureSupportJson
     sing: FeatureSupportJson
+    song_phoneme_seeding: FeatureSupportJson
+    adjust_song_frame_tension: FeatureSupportJson
     manage_library: FeatureSupportJson
     return_resource_url: FeatureSupportJson
     apply_katakana_english: FeatureSupportJson
@@ -107,6 +109,12 @@ class SupportedFeatures(BaseModel):
         description="2種類のスタイルでモーフィングした音声を合成"
     )
     sing: bool | SkipJsonSchema[None] = Field(default=None, description="歌唱音声合成")
+    song_phoneme_seeding: bool | SkipJsonSchema[None] = Field(
+        default=None, description="歌唱の音素ごとの乱数シード"
+    )
+    adjust_song_frame_tension: bool | SkipJsonSchema[None] = Field(
+        default=None, description="歌唱のフレームごとのテンションの調整"
+    )
     manage_library: bool | SkipJsonSchema[None] = Field(
         default=None, description="音声ライブラリのインストール・アンインストール"
     )

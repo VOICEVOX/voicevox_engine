@@ -2,11 +2,25 @@
 
 import hashlib
 import io
+import random
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Any
 
 import numpy as np
 import soundfile as sf
 from fastapi.encoders import jsonable_encoder
+
+
+@contextmanager
+def fixed_random_seed(seed: int = 0) -> Iterator[None]:
+    """乱数シードを固定する。"""
+    state = random.getstate()
+    try:
+        random.seed(seed)
+        yield
+    finally:
+        random.setstate(state)
 
 
 def round_floats(value: Any, round_value: int) -> Any:

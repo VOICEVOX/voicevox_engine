@@ -3,7 +3,7 @@
 from fastapi.testclient import TestClient
 from syrupy.assertion import SnapshotAssertion
 
-from test.utility import hash_wave_floats_from_wav_bytes
+from test.utility import fixed_random_seed, hash_wave_floats_from_wav_bytes
 
 
 def test_楽譜とキャラクターIDから音声を合成できる(
@@ -19,9 +19,10 @@ def test_楽譜とキャラクターIDから音声を合成できる(
             {"key": None, "frame_length": 10, "lyric": ""},
         ]
     }
-    frame_audio_query_res = client.post(
-        "/sing_frame_audio_query", params={"speaker": 7}, json=score
-    )
+    with fixed_random_seed():
+        frame_audio_query_res = client.post(
+            "/sing_frame_audio_query", params={"speaker": 7}, json=score
+        )
     frame_audio_query = frame_audio_query_res.json()
 
     # FrameAudioQuery から音声波形を生成する
