@@ -355,7 +355,8 @@ class SongEngine:
         f0s = self._core.safe_predict_sing_f0_forward(
             frame_phonemes, frame_keys, initial_noise, style_id
         )
-        f0s = correct_pitch(f0s, phoneme_data_list, frame_keys)
+        if has_sing_v2_api:
+            f0s = correct_pitch(f0s, phoneme_data_list, frame_keys)
 
         tensions = (
             np.zeros(len(frame_phonemes), dtype=np.float32) if has_sing_v2_api else None
@@ -387,17 +388,17 @@ class SongEngine:
             score.notes, phonemes
         )
         _warn_duplicate_seeds(phonemes)
+        has_sing_v2_api = self._core.has_sing_v2_api
         initial_noise = (
-            self._generate_initial_noise(phonemes)
-            if self._core.has_sing_v2_api
-            else None
+            self._generate_initial_noise(phonemes) if has_sing_v2_api else None
         )
 
         # コアを用いて音高を生成する
         f0s = self._core.safe_predict_sing_f0_forward(
             frame_phonemes, frame_keys, initial_noise, style_id
         )
-        f0s = correct_pitch(f0s, phonemes, frame_keys)
+        if has_sing_v2_api:
+            f0s = correct_pitch(f0s, phonemes, frame_keys)
 
         # mypyの型チェックを通すために明示的に型を付ける
         f0_list: list[float] = f0s.tolist()
