@@ -24,6 +24,7 @@ from .model import (
 )
 from .mora_mapping import mora_kana_to_mora_phonemes
 from .phoneme import Phoneme
+from .pitch_correction import correct_pitch
 
 
 class SongInvalidInputError(Exception):
@@ -354,6 +355,7 @@ class SongEngine:
         f0s = self._core.safe_predict_sing_f0_forward(
             frame_phonemes, frame_keys, initial_noise, style_id
         )
+        f0s = correct_pitch(f0s, phoneme_data_list, frame_keys)
 
         tensions = (
             np.zeros(len(frame_phonemes), dtype=np.float32) if has_sing_v2_api else None
@@ -395,6 +397,7 @@ class SongEngine:
         f0s = self._core.safe_predict_sing_f0_forward(
             frame_phonemes, frame_keys, initial_noise, style_id
         )
+        f0s = correct_pitch(f0s, phonemes, frame_keys)
 
         # mypyの型チェックを通すために明示的に型を付ける
         f0_list: list[float] = f0s.tolist()
