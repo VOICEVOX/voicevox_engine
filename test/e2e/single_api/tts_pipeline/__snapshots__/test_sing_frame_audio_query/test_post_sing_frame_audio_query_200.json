@@ -1,22 +1,127 @@
 {
   "f0": [
-    0.0,
-    0.0,
-    0.0,
-    0.0,
-    0.0,
-    47.37,
-    47.37,
-    47.37,
-    47.37,
-    47.37,
-    47.13,
-    47.13,
+    47.02,
+    46.94,
+    47.03,
+    46.95,
+    46.94,
     47.35,
-    47.41,
-    47.41,
-    84.41,
-    84.28,
+    47.38,
+    47.34,
+    47.4,
+    47.39,
+    47.15,
+    47.18,
+    47.39,
+    47.42,
+    47.45,
+    84.42,
+    84.35,
+    83.67,
+    83.74,
+    83.79,
+    83.71,
+    83.69,
+    83.65,
+    83.68,
+    83.79,
+    83.68,
+    83.76
+  ],
+  "outputSamplingRate": 48000,
+  "outputStereo": false,
+  "phonemes": [
+    {
+      "frame_length": 5,
+      "note_id": "a",
+      "phoneme": "pau",
+      "seeding": {
+        "offset": 0,
+        "seed": 1479280589
+      }
+    },
+    {
+      "frame_length": 5,
+      "note_id": "b",
+      "phoneme": "t",
+      "seeding": {
+        "offset": 0,
+        "seed": -341142443
+      }
+    },
+    {
+      "frame_length": 2,
+      "note_id": "b",
+      "phoneme": "e",
+      "seeding": {
+        "offset": 0,
+        "seed": 48424546
+      }
+    },
+    {
+      "frame_length": 1,
+      "note_id": "c",
+      "phoneme": "s",
+      "seeding": {
+        "offset": 0,
+        "seed": -100515324
+      }
+    },
+    {
+      "frame_length": 2,
+      "note_id": "c",
+      "phoneme": "u",
+      "seeding": {
+        "offset": 0,
+        "seed": 1752831507
+      }
+    },
+    {
+      "frame_length": 1,
+      "note_id": "d",
+      "phoneme": "t",
+      "seeding": {
+        "offset": 0,
+        "seed": 20129910
+      }
+    },
+    {
+      "frame_length": 1,
+      "note_id": "d",
+      "phoneme": "o",
+      "seeding": {
+        "offset": 0,
+        "seed": -936999309
+      }
+    },
+    {
+      "frame_length": 10,
+      "note_id": "e",
+      "phoneme": "pau",
+      "seeding": {
+        "offset": 0,
+        "seed": 1098670713
+      }
+    }
+  ],
+  "tension": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
     0.0,
     0.0,
     0.0,
@@ -27,50 +132,6 @@
     0.0,
     0.0,
     0.0
-  ],
-  "outputSamplingRate": 24000,
-  "outputStereo": false,
-  "phonemes": [
-    {
-      "frame_length": 5,
-      "note_id": "a",
-      "phoneme": "pau"
-    },
-    {
-      "frame_length": 5,
-      "note_id": "b",
-      "phoneme": "t"
-    },
-    {
-      "frame_length": 2,
-      "note_id": "b",
-      "phoneme": "e"
-    },
-    {
-      "frame_length": 1,
-      "note_id": "c",
-      "phoneme": "s"
-    },
-    {
-      "frame_length": 2,
-      "note_id": "c",
-      "phoneme": "u"
-    },
-    {
-      "frame_length": 1,
-      "note_id": "d",
-      "phoneme": "t"
-    },
-    {
-      "frame_length": 1,
-      "note_id": "d",
-      "phoneme": "o"
-    },
-    {
-      "frame_length": 10,
-      "note_id": "e",
-      "phoneme": "pau"
-    }
   ],
   "volume": [
     0.0,

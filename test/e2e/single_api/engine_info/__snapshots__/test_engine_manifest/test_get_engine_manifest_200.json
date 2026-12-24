@@ -19,6 +19,7 @@
     "adjust_pause_length": true,
     "adjust_phoneme_length": true,
     "adjust_pitch_scale": true,
+    "adjust_song_frame_tension": true,
     "adjust_speed_scale": true,
     "adjust_volume_scale": true,
     "apply_katakana_english": true,
@@ -26,6 +27,7 @@
     "manage_library": true,
     "return_resource_url": true,
     "sing": true,
+    "song_phoneme_seeding": true,
     "streaming_synthesis": true,
     "synthesis_morphing": true
   },

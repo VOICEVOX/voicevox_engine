@@ -21,6 +21,7 @@ class MockCoreWrapper(CoreWrapper):
     ) -> None:
         """コアを利用可能にする。"""
         self.default_sampling_rate = 24000
+        self.default_song_sampling_rate = 48000
         self.audio_feature_margin_width = 14
         self.audio_feature_dimension = 80
 
@@ -178,6 +179,21 @@ class MockCoreWrapper(CoreWrapper):
             output[i * 256 : (i + 1) * 256] = audio_feature[i, 0]
         return output
 
+    @property
+    def has_sing_v2_api(self) -> bool:
+        """ソング V2 の API が存在するかを返す。"""
+        return True
+
+    def generate_initial_noise(
+        self, length: int, seed: int, offset: int
+    ) -> NDArray[np.float32]:
+        """シード値とオフセットから初期ノイズを生成する。同じシード値でオフセットを1増やすと、乱数列の開始位置が1フレーム進む。"""
+        bit_generator = np.random.PCG64(seed % 2**32)
+        bit_generator.advance(offset)
+        generator = np.random.Generator(bit_generator)
+        # NOTE: PCG64.advance の 1 ステップを 1 フレームに対応させるため、倍精度の一様乱数を生成してから float32 に変換する
+        return generator.uniform(-1.0, 1.0, size=length).astype(np.float32)
+
     def predict_sing_consonant_length_forward(
         self,
         length: int,
@@ -227,6 +243,21 @@ class MockCoreWrapper(CoreWrapper):
             )
         return np.array(result, dtype=np.float32)
 
+    def predict_sing_f0_forward_v2(
+        self,
+        length: int,
+        phoneme: NDArray[np.int64],
+        note: NDArray[np.int64],
+        initial_noise: NDArray[np.float32],
+        style_id: NDArray[np.int64],
+    ) -> NDArray[np.float32]:
+        """音素系列・スタイルID・初期ノイズからフレームごとの楽譜の音高との差を生成する"""
+        result = []
+        for i in range(length):
+            f0_ratio = (440 + phoneme[0, i] / 10 + style_id) / 440
+            result.append((np.log(f0_ratio) + initial_noise[0, i] * 0.001).item())
+        return np.array(result, dtype=np.float32)
+
     def predict_sing_volume_forward(
         self,
         length: int,
@@ -253,6 +284,25 @@ class MockCoreWrapper(CoreWrapper):
             )
         return np.array(result, dtype=np.float32)
 
+    def predict_sing_volume_forward_v2(
+        self,
+        length: int,
+        phoneme: NDArray[np.int64],
+        note: NDArray[np.int64],
+        f0: NDArray[np.float32],
+        tension: NDArray[np.float32],
+        initial_noise: NDArray[np.float32],
+        style_id: NDArray[np.int64],
+    ) -> NDArray[np.float32]:
+        """音素系列・ノート系列・音高系列・テンション系列・初期ノイズ・スタイルIDから音量系列を生成する"""
+        volume = self.predict_sing_volume_forward(length, phoneme, note, f0, style_id)
+        result = []
+        for i in range(length):
+            result.append(
+                (volume[i] * np.exp(tension[0, i] + initial_noise[0, i] * 0.1)).item()
+            )
+        return np.array(result, dtype=np.float32)
+
     def sf_decode_forward(
         self,
         length: int,
@@ -270,6 +320,28 @@ class MockCoreWrapper(CoreWrapper):
                     (f0[0, i] / 440) * volume[0, i] * (phoneme[0, i] / 40) + style_id
                 ).item()
             ] * 256
+        return np.array(result, dtype=np.float32)
+
+    def sf_decode_forward_v2(
+        self,
+        length: int,
+        phoneme: NDArray[np.int64],
+        f0: NDArray[np.float32],
+        volume: NDArray[np.float32],
+        tension: NDArray[np.float32],
+        style_id: NDArray[np.int64],
+    ) -> NDArray[np.float32]:
+        """入力からダミー音声波形を生成する"""
+        # 入力値を反映し、長さが 512 倍であるダミー配列を出力する
+        result: list[float] = []
+        for i in range(length):
+            result += [
+                (
+                    (f0[0, i] / 440) * volume[0, i] * (phoneme[0, i] / 40)
+                    + style_id
+                    + tension[0, i]
+                ).item()
+            ] * 512
         return np.array(result, dtype=np.float32)
 
     def supported_devices(self) -> str:

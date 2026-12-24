@@ -410,6 +410,21 @@
             "title": "Phonemes",
             "type": "array"
           },
+          "tension": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "フレームごとのテンション",
+            "title": "Tension"
+          },
           "volume": {
             "description": "フレームごとの音量",
             "items": {
@@ -459,6 +474,17 @@
             "description": "音素",
             "title": "Phoneme",
             "type": "string"
+          },
+          "seeding": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Seeding"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "乱数のシード設定。null の場合は同じ入力でも結果が変わる。"
           }
         },
         "required": [
@@ -815,6 +841,31 @@
         "title": "Score",
         "type": "object"
       },
+      "Seeding": {
+        "description": "乱数のシード設定。",
+        "properties": {
+          "offset": {
+            "description": "乱数列のオフセット。シード値から生成される乱数列を先頭から何フレーム分ずらして使うかを表す。",
+            "maximum": 2147483647.0,
+            "minimum": -2147483648.0,
+            "title": "Offset",
+            "type": "integer"
+          },
+          "seed": {
+            "description": "乱数シード値。同じ楽譜内では音素ごとに異なる値が望ましい。",
+            "maximum": 2147483647.0,
+            "minimum": -2147483648.0,
+            "title": "Seed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seed",
+          "offset"
+        ],
+        "title": "Seeding",
+        "type": "object"
+      },
       "Speaker": {
         "description": "キャラクター情報",
         "properties": {
@@ -1027,6 +1078,11 @@
             "title": "Adjust Pitch Scale",
             "type": "boolean"
           },
+          "adjust_song_frame_tension": {
+            "description": "歌唱のフレームごとのテンションの調整",
+            "title": "Adjust Song Frame Tension",
+            "type": "boolean"
+          },
           "adjust_speed_scale": {
             "description": "全体の話速の調整",
             "title": "Adjust Speed Scale",
@@ -1060,6 +1116,11 @@
           "sing": {
             "description": "歌唱音声合成",
             "title": "Sing",
+            "type": "boolean"
+          },
+          "song_phoneme_seeding": {
+            "description": "歌唱の音素ごとの乱数シード",
+            "title": "Song Phoneme Seeding",
             "type": "boolean"
           },
           "streaming_synthesis": {

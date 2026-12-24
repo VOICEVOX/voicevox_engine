@@ -205,12 +205,13 @@ def _add_licenses_manually(licenses: list[_License]) -> None:
             license_text="https://raw.githubusercontent.com/mmorise/World/master/LICENSE.txt",
             license_text_type="remote_address",
         ),
+        # https://github.com/pytorch/pytorch/blob/v1.9.0/LICENSE
         _License(
             package_name="PyTorch",
             package_version="1.9.0",
             license_name="BSD-style license",
-            license_text="https://raw.githubusercontent.com/pytorch/pytorch/master/LICENSE",
-            license_text_type="remote_address",
+            license_text="tools/licenses/pytorch/LICENSE",
+            license_text_type="local_address",
         ),
         _License(
             package_name="ONNX Runtime",

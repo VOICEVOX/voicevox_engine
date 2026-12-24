@@ -64,6 +64,16 @@
             "value": true,
             "name": "歌唱音声合成"
         },
+        "song_phoneme_seeding": {
+            "type": "bool",
+            "value": true,
+            "name": "歌唱の音素ごとの乱数シード"
+        },
+        "adjust_song_frame_tension": {
+            "type": "bool",
+            "value": true,
+            "name": "歌唱のフレームごとのテンションの調整"
+        },
         "manage_library": {
             "type": "bool",
             "value": true,
