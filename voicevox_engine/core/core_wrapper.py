@@ -596,6 +596,18 @@ _CORE_API_TYPES = {
         ),
         restype=c_bool,
     ),
+    "sf_decode_forward_v2": _CoreApiType(
+        argtypes=(
+            c_int64,
+            POINTER(c_int64),
+            POINTER(c_float),
+            POINTER(c_float),
+            POINTER(c_float),
+            POINTER(c_int64),
+            POINTER(c_float),
+        ),
+        restype=c_bool,
+    ),
     "last_error_message": _CoreApiType(
         argtypes=(),
         restype=c_char_p,
@@ -662,6 +674,7 @@ class CoreWrapper:
     ) -> None:
         """コアを利用可能にする。"""
         self.default_sampling_rate = 24000
+        self.default_song_sampling_rate = 48000
         self.audio_feature_margin_width = 14
         self.audio_feature_dimension = 80
 
@@ -933,13 +946,31 @@ class CoreWrapper:
     def has_sing_v2_api(self) -> bool:
         """ソング V2 の API が存在するかを返す。"""
         # NOTE: コアから VVM の世代を取得できないため、ソング V2 の API を持つコアで
-        # V1 専用の VVM を使うと音高と音量の推論に失敗する
+        # 以前のソング用の VVM を使うと音高・音量・音声波形の生成に失敗する
         return self.api_exists["predict_sing_f0_forward_v2"]
 
     def generate_initial_noise(
         self, length: int, seed: int, offset: int
     ) -> NDArray[np.float32]:
-        """シード値とオフセットから初期ノイズを生成する。同じシード値でオフセットを1増やすと、乱数列の開始位置が1フレーム進む。"""
+        """
+        シード値とオフセットから初期ノイズを生成する。
+
+        同じシード値でオフセットを1増やすと、乱数列の開始位置が1フレーム進む。
+
+        Parameters
+        ----------
+        length : int
+            フレームの長さ
+        seed : int
+            乱数シード値
+        offset : int
+            乱数列のオフセット
+
+        Returns
+        -------
+        output : NDArray[np.float32]
+            フレームごとの初期ノイズ
+        """
         if self.api_exists["generate_initial_noise"]:
             output = np.zeros((length,), dtype=np.float32)
             self.core.generate_initial_noise(
@@ -1043,7 +1074,27 @@ class CoreWrapper:
         initial_noise: NDArray[np.float32],
         style_id: NDArray[np.int64],
     ) -> NDArray[np.float32]:
-        """音素列・ノート列・初期ノイズから、楽譜の音高との差をフレームごとに求める。"""
+        """
+        フレームごとの音素列・ノート列・初期ノイズからフレームごとの楽譜の音高との差を求める。
+
+        Parameters
+        ----------
+        length : int
+            フレームの長さ
+        phoneme : NDArray[np.int64]
+            フレームごとの音素
+        note : NDArray[np.int64]
+            フレームごとのノート
+        initial_noise : NDArray[np.float32]
+            フレームごとの初期ノイズ
+        style_id : NDArray[np.int64]
+            スタイル番号
+
+        Returns
+        -------
+        output : NDArray[np.float32]
+            フレームごとの楽譜の音高との差
+        """
         if self.api_exists["predict_sing_f0_forward_v2"]:
             output = np.zeros((length,), dtype=np.float32)
             self.assert_core_success(
@@ -1113,7 +1164,31 @@ class CoreWrapper:
         initial_noise: NDArray[np.float32],
         style_id: NDArray[np.int64],
     ) -> NDArray[np.float32]:
-        """フレームごとの音素列・ノート列・音高・テンション・初期ノイズからフレームごとの音量を求める。"""
+        """
+        フレームごとの音素列・ノート列・音高・テンション・初期ノイズからフレームごとの音量を求める。
+
+        Parameters
+        ----------
+        length : int
+            フレームの長さ
+        phoneme : NDArray[np.int64]
+            フレームごとの音素
+        note : NDArray[np.int64]
+            フレームごとのノート
+        f0 : NDArray[np.float32]
+            フレームごとの音高
+        tension : NDArray[np.float32]
+            フレームごとのテンション
+        initial_noise : NDArray[np.float32]
+            フレームごとの初期ノイズ
+        style_id : NDArray[np.int64]
+            スタイル番号
+
+        Returns
+        -------
+        output : NDArray[np.float32]
+            フレームごとの音量
+        """
         if self.api_exists["predict_sing_volume_forward_v2"]:
             output = np.zeros((length,), dtype=np.float32)
             self.assert_core_success(
@@ -1169,6 +1244,54 @@ class CoreWrapper:
                     f0.ctypes.data_as(POINTER(c_float)),
                     volume.ctypes.data_as(POINTER(c_float)),
                     style_id.ctypes.data_as(POINTER(c_long)),
+                    output.ctypes.data_as(POINTER(c_float)),
+                )
+            )
+            return output
+        raise OldCoreError
+
+    def sf_decode_forward_v2(
+        self,
+        length: int,
+        phoneme: NDArray[np.int64],
+        f0: NDArray[np.float32],
+        volume: NDArray[np.float32],
+        tension: NDArray[np.float32],
+        style_id: NDArray[np.int64],
+    ) -> NDArray[np.float32]:
+        """
+        フレームごとの音素・音高・音量・テンションから波形を求める。
+
+        Parameters
+        ----------
+        length : int
+            フレームの長さ
+        phoneme : NDArray[np.int64]
+            フレームごとの音素
+        f0 : NDArray[np.float32]
+            フレームごとの音高
+        volume : NDArray[np.float32]
+            フレームごとの音量
+        tension : NDArray[np.float32]
+            フレームごとのテンション
+        style_id : NDArray[np.int64]
+            スタイル番号
+
+        Returns
+        -------
+        output : NDArray[np.float32]
+            音声波形
+        """
+        if self.api_exists["sf_decode_forward_v2"]:
+            output = np.zeros((length * 512,), dtype=np.float32)
+            self.assert_core_success(
+                self.core.sf_decode_forward_v2(
+                    c_int64(length),
+                    phoneme.ctypes.data_as(POINTER(c_int64)),
+                    f0.ctypes.data_as(POINTER(c_float)),
+                    volume.ctypes.data_as(POINTER(c_float)),
+                    tension.ctypes.data_as(POINTER(c_float)),
+                    style_id.ctypes.data_as(POINTER(c_int64)),
                     output.ctypes.data_as(POINTER(c_float)),
                 )
             )

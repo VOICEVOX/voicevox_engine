@@ -77,6 +77,13 @@ class CoreAdapter:
         return self.core.default_sampling_rate
 
     @property
+    def default_song_sampling_rate(self) -> int:
+        """ソングのデフォルトのサンプリングレート。"""
+        if not self.has_sing_v2_api:
+            return self.default_sampling_rate
+        return self.core.default_song_sampling_rate
+
+    @property
     def margin_width(self) -> int:
         """音声特徴量の前後に付加される無音部分のフレーム数。"""
         return self.core.audio_feature_margin_width
@@ -393,10 +400,11 @@ class CoreAdapter:
         phoneme: NDArray[np.int64],
         note: NDArray[np.int64],
         f0: NDArray[np.float32],
+        tension: NDArray[np.float32] | None,
         initial_noise: NDArray[np.float32] | None,
         style_id: StyleId,
     ) -> NDArray[np.float32]:
-        """フレームごとの音素・ノート・音高とスタイル ID からフレームごとの音量を求める。"""
+        """フレームごとの音素・ノート・音高・テンションとスタイル ID からフレームごとの音量を求める。"""
         # 「指定スタイルを初期化」「mutexによる安全性」「コア仕様に従う無音付加」「系列長・データ型に関するアダプター」を提供する
         self._assert_style_supports_feature(style_id, "singing_teacher")
         self.initialize_style_id_synthesis(style_id, skip_reinit=True)
@@ -405,6 +413,7 @@ class CoreAdapter:
         core_style_id = np.array(style_id, dtype=np.int64).reshape(-1)
         with self.mutex:
             if not self.has_sing_v2_api:
+                assert tension is None
                 assert initial_noise is None
                 return self.core.predict_sing_volume_forward(
                     length=length,
@@ -414,13 +423,14 @@ class CoreAdapter:
                     style_id=core_style_id,
                 )
 
+            assert tension is not None
             assert initial_noise is not None
             return self.core.predict_sing_volume_forward_v2(
                 length=length,
                 phoneme=phoneme[np.newaxis],
                 note=note[np.newaxis],
                 f0=f0[np.newaxis],
-                tension=np.zeros((1, length), dtype=np.float32),
+                tension=tension[np.newaxis],
                 initial_noise=initial_noise[np.newaxis],
                 style_id=core_style_id,
             )
@@ -430,19 +440,37 @@ class CoreAdapter:
         phoneme: NDArray[np.int64],
         f0: NDArray[np.float32],
         volume: NDArray[np.float32],
+        tension: NDArray[np.float32] | None,
         style_id: StyleId,
     ) -> tuple[NDArray[np.float32], int]:
-        """フレームごとの音素・音高・音量とスタイル ID から音声波形を求める。"""
+        """フレームごとの音素・音高・音量・テンションとスタイル ID から音声波形を求める。"""
         # 「指定スタイルを初期化」「mutexによる安全性」「系列長・データ型に関するアダプター」を提供する
         self._assert_style_supports_feature(style_id, "frame_decode")
         self.initialize_style_id_synthesis(style_id, skip_reinit=True)
+
+        length = phoneme.shape[0]
+        core_style_id = np.array(style_id, dtype=np.int64).reshape(-1)
         with self.mutex:
-            wave = self.core.sf_decode_forward(
-                length=phoneme.shape[0],
+            if (
+                not self.has_sing_v2_api
+                or "singing_teacher" not in self._style_id_to_features[style_id]
+            ):
+                wave = self.core.sf_decode_forward(
+                    length=length,
+                    phoneme=phoneme[np.newaxis],
+                    f0=f0[np.newaxis],
+                    volume=volume[np.newaxis],
+                    style_id=core_style_id,
+                )
+                return wave, self.default_sampling_rate
+
+            assert tension is not None
+            wave = self.core.sf_decode_forward_v2(
+                length=length,
                 phoneme=phoneme[np.newaxis],
                 f0=f0[np.newaxis],
                 volume=volume[np.newaxis],
-                style_id=np.array(style_id, dtype=np.int64).reshape(-1),
+                tension=tension[np.newaxis],
+                style_id=core_style_id,
             )
-        sr_wave = self.default_sampling_rate
-        return wave, sr_wave
+            return wave, self.default_song_sampling_rate

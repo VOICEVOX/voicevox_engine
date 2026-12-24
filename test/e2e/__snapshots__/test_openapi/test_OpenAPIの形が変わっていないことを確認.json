@@ -410,6 +410,21 @@
             "title": "Phonemes",
             "type": "array"
           },
+          "tension": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "フレームごとのテンション",
+            "title": "Tension"
+          },
           "volume": {
             "description": "フレームごとの音量",
             "items": {
@@ -1061,6 +1076,11 @@
           "adjust_pitch_scale": {
             "description": "全体の音高の調整",
             "title": "Adjust Pitch Scale",
+            "type": "boolean"
+          },
+          "adjust_song_frame_tension": {
+            "description": "歌唱のフレームごとのテンションの調整",
+            "title": "Adjust Song Frame Tension",
             "type": "boolean"
           },
           "adjust_speed_scale": {

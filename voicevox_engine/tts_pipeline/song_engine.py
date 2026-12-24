@@ -32,10 +32,23 @@ class SongInvalidInputError(Exception):
     pass
 
 
+def _to_tension_array(tensions: list[float] | None, length: int) -> NDArray[np.float32]:
+    """フレームごとのテンションをnumpy配列に変換する"""
+    if tensions is None:
+        return np.zeros(length, dtype=np.float32)
+    return np.array(tensions, dtype=np.float32)
+
+
 def _frame_query_to_sf_decoder_feature(
     query: FrameAudioQuery,
-) -> tuple[NDArray[np.int64], NDArray[np.float32], NDArray[np.float32]]:
-    """歌声合成用のクエリからフレームごとの音素・音高・音量を得る"""
+    has_sing_v2_api: bool,
+) -> tuple[
+    NDArray[np.int64],
+    NDArray[np.float32],
+    NDArray[np.float32],
+    NDArray[np.float32] | None,
+]:
+    """歌声合成用のクエリからフレームごとの音素・音高・音量・テンションを得る"""
     # 各データを分解・numpy配列に変換する
     phonemes = []
     phoneme_lengths = []
@@ -54,8 +67,13 @@ def _frame_query_to_sf_decoder_feature(
     frame_phonemes = np.repeat(phonemes_array, phoneme_lengths_array)
     f0s = np.array(query.f0, dtype=np.float32)
     volumes = np.array(query.volume, dtype=np.float32)
+    tensions = (
+        _to_tension_array(query.tension, len(frame_phonemes))
+        if has_sing_v2_api
+        else None
+    )
 
-    return frame_phonemes, f0s, volumes
+    return frame_phonemes, f0s, volumes, tensions
 
 
 def _notes_to_keys_and_phonemes(
@@ -252,7 +270,7 @@ class SongEngine:
     @property
     def default_sampling_rate(self) -> int:
         """合成される音声波形のデフォルトサンプリングレートを取得する。"""
-        return self._core.default_sampling_rate
+        return self._core.default_song_sampling_rate
 
     @property
     def supported_devices(self) -> DeviceSupport | None:
@@ -279,12 +297,12 @@ class SongEngine:
             start = end
         return noise
 
-    def create_phoneme_and_f0_and_volume(
+    def create_phoneme_and_f0_and_tension_and_volume(
         self,
         score: Score,
         style_id: StyleId,
-    ) -> tuple[list[FramePhoneme], list[float], list[float]]:
-        """歌声合成用の楽譜・スタイルIDに基づいてフレームごとの音素・音高・音量を生成する"""
+    ) -> tuple[list[FramePhoneme], list[float], list[float] | None, list[float]]:
+        """歌声合成用の楽譜・スタイルIDに基づいてフレームごとの音素・音高・テンション・音量を生成する"""
         notes = score.notes
 
         (
@@ -337,17 +355,24 @@ class SongEngine:
             frame_phonemes, frame_keys, initial_noise, style_id
         )
 
+        tensions = (
+            np.zeros(len(frame_phonemes), dtype=np.float32) if has_sing_v2_api else None
+        )
+
         # コアを用いて音量を生成する
         # FIXME: 変数名のsいらない？
         volumes = self._core.safe_predict_sing_volume_forward(
-            frame_phonemes, frame_keys, f0s, initial_noise, style_id
+            frame_phonemes, frame_keys, f0s, tensions, initial_noise, style_id
         )
 
         # mypyの型チェックを通すために明示的に型を付ける
         f0_list: list[float] = f0s.tolist()
+        tension_list: list[float] | None = (
+            tensions.tolist() if tensions is not None else None
+        )
         volume_list: list[float] = volumes.tolist()
 
-        return phoneme_data_list, f0_list, volume_list
+        return phoneme_data_list, f0_list, tension_list, volume_list
 
     def create_f0_from_phoneme(
         self,
@@ -376,29 +401,34 @@ class SongEngine:
 
         return f0_list
 
-    def create_volume_from_phoneme_and_f0(
+    def create_volume_from_phoneme_and_f0_and_tension(
         self,
         score: Score,
         phonemes: list[FramePhoneme],
         f0s: list[float],
+        tensions: list[float] | None,
         style_id: StyleId,
     ) -> list[float]:
-        """歌声合成用の音素・音高・スタイルIDに基づいて音量を生成する"""
+        """歌声合成用の音素・音高・テンション・スタイルIDに基づいて音量を生成する"""
         frame_phonemes, frame_keys = _notes_and_phonemes_to_frame_features(
             score.notes, phonemes
         )
         f0_array = np.array(f0s, dtype=np.float32)
 
         _warn_duplicate_seeds(phonemes)
-        initial_noise = (
-            self._generate_initial_noise(phonemes)
-            if self._core.has_sing_v2_api
+        has_sing_v2_api = self._core.has_sing_v2_api
+        tension_array = (
+            _to_tension_array(tensions, len(frame_phonemes))
+            if has_sing_v2_api
             else None
+        )
+        initial_noise = (
+            self._generate_initial_noise(phonemes) if has_sing_v2_api else None
         )
 
         # コアを用いて音量を生成する
         volumes = self._core.safe_predict_sing_volume_forward(
-            frame_phonemes, frame_keys, f0_array, initial_noise, style_id
+            frame_phonemes, frame_keys, f0_array, tension_array, initial_noise, style_id
         )
 
         # mypyの型チェックを通すために明示的に型を付ける
@@ -412,9 +442,11 @@ class SongEngine:
         style_id: StyleId,
     ) -> NDArray[np.float32]:
         """歌声合成用のクエリ・スタイルIDに基づいて音声波形を生成する"""
-        phoneme, f0, volume = _frame_query_to_sf_decoder_feature(query)
+        phoneme, f0, volume, tension = _frame_query_to_sf_decoder_feature(
+            query, self._core.has_sing_v2_api
+        )
         raw_wave, sr_raw_wave = self._core.safe_sf_decode_forward(
-            phoneme, f0, volume, style_id
+            phoneme, f0, volume, tension, style_id
         )
         wave = raw_wave_to_output_wave(query, raw_wave, sr_raw_wave)
         return wave
