@@ -324,6 +324,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: <Setup> Check VVMs
+        run: uv run tools/check_vvms.py --vvm_dir download/core/models/vvms
+
       - name: <Setup> Save models cache
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
