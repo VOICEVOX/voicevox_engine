@@ -24,7 +24,7 @@ from .model import (
 )
 from .mora_mapping import mora_kana_to_mora_phonemes
 from .phoneme import Phoneme
-from .pitch_correction import correct_pitch
+from .pitch_correction import correct_pitch, smooth_pitch
 
 
 class SongInvalidInputError(Exception):
@@ -356,6 +356,7 @@ class SongEngine:
             frame_phonemes, frame_keys, initial_noise, style_id
         )
         if has_sing_v2_api:
+            f0s = smooth_pitch(f0s)
             f0s = correct_pitch(f0s, phoneme_data_list, frame_keys)
 
         tensions = (
@@ -398,6 +399,7 @@ class SongEngine:
             frame_phonemes, frame_keys, initial_noise, style_id
         )
         if has_sing_v2_api:
+            f0s = smooth_pitch(f0s)
             f0s = correct_pitch(f0s, phonemes, frame_keys)
 
         # mypyの型チェックを通すために明示的に型を付ける

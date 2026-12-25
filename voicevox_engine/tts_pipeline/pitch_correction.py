@@ -90,3 +90,10 @@ def correct_pitch(
     corrected_f0 = f0.copy()
     corrected_f0[voiced] *= 2.0 ** (correction[voiced] / 12.0)
     return corrected_f0
+
+
+def smooth_pitch(f0: NDArray[np.float32]) -> NDArray[np.float32]:
+    """歌声の音高を5フレームのBlackman窓で滑らかにする"""
+    window = np.blackman(5).astype(np.float32)
+    padded = np.pad(f0, len(window) // 2, mode="constant")
+    return np.convolve(padded, window / window.sum(), mode="valid")
