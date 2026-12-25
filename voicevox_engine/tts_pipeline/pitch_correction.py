@@ -47,7 +47,7 @@ def _smooth_pitch_correction(
     correction: NDArray[np.float64],
 ) -> NDArray[np.float64]:
     """ノートごとの音高の補正量をガウス窓で滑らかにつなぐ"""
-    FRAMERATE = 93.75  # 24000 / 256 [frame/sec]
+    FRAMERATE = 93.75  # 48000 / 512 [frame/sec]
     sigma = 0.030 * FRAMERATE
     radius = round(4 * sigma)
     frames = np.arange(-radius, radius + 1)
