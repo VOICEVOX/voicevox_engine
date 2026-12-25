@@ -56,6 +56,16 @@ def _smooth_pitch_correction(
     return np.convolve(padded, window / window.sum(), mode="valid")
 
 
+def smooth_pitch(f0: NDArray[np.float32]) -> NDArray[np.float32]:
+    """歌声の音高を5フレームのBlackman窓で滑らかにする"""
+    if len(f0) == 0:
+        return f0
+
+    window = np.blackman(5).astype(np.float32)
+    padded = np.pad(f0, len(window) // 2, mode="constant")
+    return np.convolve(padded, window / window.sum(), mode="valid")
+
+
 def correct_pitch(
     f0: NDArray[np.float32],
     phonemes: list[FramePhoneme],
