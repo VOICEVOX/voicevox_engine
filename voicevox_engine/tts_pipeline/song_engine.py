@@ -252,7 +252,7 @@ def _warn_duplicate_seeds(phonemes: list[FramePhoneme]) -> None:
     seed_counts = Counter(p.seeding.seed for p in phonemes if p.seeding is not None)
     duplicate_seeds = sorted(seed for seed, count in seed_counts.items() if count > 1)
     if len(duplicate_seeds) != 0:
-        msg = f"同じ楽譜内で指定されたシード値が重複しています。シード値は {duplicate_seeds} です。"
+        msg = f"同じ歌唱音声合成用のクエリ内で指定されたシード値が重複しています。シード値は {duplicate_seeds} です。"
         warnings.warn(msg, stacklevel=1)
 
 
