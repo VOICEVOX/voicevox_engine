@@ -77,11 +77,9 @@ class CoreAdapter:
         return self.core.default_sampling_rate
 
     @property
-    def default_song_sampling_rate(self) -> int:
-        """ソングのデフォルトのサンプリングレート。"""
-        if not self.has_sing_v2_api:
-            return self.default_sampling_rate
-        return self.core.default_song_sampling_rate
+    def song_v2_sampling_rate(self) -> int:
+        """ソング V2 のサンプリングレート。"""
+        return self.core.song_v2_sampling_rate
 
     @property
     def margin_width(self) -> int:
@@ -156,6 +154,18 @@ class CoreAdapter:
         if target_feature not in style_features:
             msg = "指定されたスタイルはこの機能をサポートしていません。"
             raise CoreStyleIdError(msg)
+
+    def is_song_v2_style(self, style_id: StyleId) -> bool:
+        """指定されたスタイルがソング V2 かどうかを返す。"""
+        # NOTE: ハミングも "frame_decode" を持つため、"singing_teacher" の有無で区別する
+        # コアから VVM の世代を取得できないため、ソング V2 の API を持つコアで
+        # 以前のソング用の VVM を使うと音高・音量・音声波形の生成に失敗する
+        style_features = self._style_id_to_features.get(style_id)
+        return (
+            self.core.has_song_v2_api
+            and style_features is not None
+            and "singing_teacher" in style_features
+        )
 
     def initialize_style_id_synthesis(
         self, style_id: StyleId, skip_reinit: bool
@@ -313,11 +323,6 @@ class CoreAdapter:
         sr_wave = self.default_sampling_rate
         return wave, sr_wave
 
-    @property
-    def has_sing_v2_api(self) -> bool:
-        """ソング V2 の API が存在するかを返す。"""
-        return self.core.has_sing_v2_api
-
     def generate_initial_noise(
         self, length: int, seed: int, offset: int
     ) -> NDArray[np.float32]:
@@ -362,7 +367,7 @@ class CoreAdapter:
         length = phoneme.shape[0]
         core_style_id = np.array(style_id, dtype=np.int64).reshape(-1)
         with self.mutex:
-            if not self.has_sing_v2_api:
+            if not self.is_song_v2_style(style_id):
                 assert initial_noise is None
                 return self.core.predict_sing_f0_forward(
                     length=length,
@@ -412,7 +417,7 @@ class CoreAdapter:
         length = phoneme.shape[0]
         core_style_id = np.array(style_id, dtype=np.int64).reshape(-1)
         with self.mutex:
-            if not self.has_sing_v2_api:
+            if not self.is_song_v2_style(style_id):
                 assert tension is None
                 assert initial_noise is None
                 return self.core.predict_sing_volume_forward(
@@ -451,10 +456,8 @@ class CoreAdapter:
         length = phoneme.shape[0]
         core_style_id = np.array(style_id, dtype=np.int64).reshape(-1)
         with self.mutex:
-            if (
-                not self.has_sing_v2_api
-                or "singing_teacher" not in self._style_id_to_features[style_id]
-            ):
+            if not self.is_song_v2_style(style_id):
+                assert tension is None
                 wave = self.core.sf_decode_forward(
                     length=length,
                     phoneme=phoneme[np.newaxis],
@@ -473,4 +476,4 @@ class CoreAdapter:
                 tension=tension[np.newaxis],
                 style_id=core_style_id,
             )
-            return wave, self.default_song_sampling_rate
+            return wave, self.song_v2_sampling_rate

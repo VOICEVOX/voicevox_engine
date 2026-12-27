@@ -674,7 +674,7 @@ class CoreWrapper:
     ) -> None:
         """コアを利用可能にする。"""
         self.default_sampling_rate = 24000
-        self.default_song_sampling_rate = 48000
+        self.song_v2_sampling_rate = 48000
         self.audio_feature_margin_width = 14
         self.audio_feature_dimension = 80
 
@@ -943,11 +943,17 @@ class CoreWrapper:
         return output
 
     @property
-    def has_sing_v2_api(self) -> bool:
+    def has_song_v2_api(self) -> bool:
         """ソング V2 の API が存在するかを返す。"""
-        # NOTE: コアから VVM の世代を取得できないため、ソング V2 の API を持つコアで
-        # 以前のソング用の VVM を使うと音高・音量・音声波形の生成に失敗する
-        return self.api_exists["predict_sing_f0_forward_v2"]
+        api_exists = (
+            self.api_exists["generate_initial_noise"],
+            self.api_exists["predict_sing_f0_forward_v2"],
+            self.api_exists["predict_sing_volume_forward_v2"],
+            self.api_exists["sf_decode_forward_v2"],
+        )
+        has_song_v2_api = all(api_exists)
+        assert has_song_v2_api or not any(api_exists)
+        return has_song_v2_api
 
     def generate_initial_noise(
         self, length: int, seed: int, offset: int
