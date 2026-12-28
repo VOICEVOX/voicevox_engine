@@ -479,7 +479,7 @@ def generate_tts_pipeline_router(
             volume=volume,
             phonemes=phonemes,
             volumeScale=1,
-            outputSamplingRate=engine.default_sampling_rate,
+            outputSamplingRate=engine.get_default_sampling_rate(style_id),
             outputStereo=False,
         )
 

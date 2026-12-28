@@ -26,7 +26,7 @@ class MockCoreWrapper(CoreWrapper):
     ) -> None:
         """コアを利用可能にする。"""
         self.default_sampling_rate = 24000
-        self.default_song_sampling_rate = 48000
+        self.song_v2_sampling_rate = 48000
         self.audio_feature_margin_width = 14
         self.audio_feature_dimension = 80
 
@@ -188,7 +188,7 @@ class MockCoreWrapper(CoreWrapper):
         return output
 
     @property
-    def has_sing_v2_api(self) -> bool:
+    def has_song_v2_api(self) -> bool:
         """ソング V2 の API が存在するかを返す。"""
         return True
 
