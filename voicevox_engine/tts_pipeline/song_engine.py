@@ -269,7 +269,7 @@ class SongEngine:
         self._core = CoreAdapter(core)
 
     def get_default_sampling_rate(self, style_id: StyleId) -> int:
-        """歌唱クエリの出力サンプリングレートの初期値を取得する。"""
+        """サンプリングレートの初期値を取得する。"""
         if not self._core.is_song_v2_style(style_id):
             return self._core.default_sampling_rate
         return self._core.song_v2_sampling_rate
