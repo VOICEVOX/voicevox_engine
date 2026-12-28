@@ -157,9 +157,8 @@ class CoreAdapter:
 
     def is_song_v2_style(self, style_id: StyleId) -> bool:
         """指定されたスタイルがソング V2 かどうかを返す。"""
-        # NOTE: ハミングも "frame_decode" を持つため、"singing_teacher" の有無で区別する
-        # コアから VVM の世代を取得できないため、ソング V2 の API を持つコアで
-        # 以前のソング用の VVM を使うと音高・音量・音声波形の生成に失敗する
+        # NOTE: 現状のハミングはソング V2 に対応していない。
+        # ハミングかどうかは、そのスタイルが"singing_teacher"を持つかどうかで見分けられる
         style_features = self._style_id_to_features.get(style_id)
         return (
             self.core.has_song_v2_api
