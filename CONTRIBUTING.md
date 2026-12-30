@@ -122,7 +122,6 @@ GitHub Issues を用いて機能向上を一元管理しています。
 
 ## 環境構築
 
-開発に使用する Python のバージョンは [pyproject.toml](./pyproject.toml) の `requires-python` で指定しています。
 依存ライブラリをインストールするには、各 OS ごとの C/C++ コンパイラ、CMake が必要になります。
 
 パッケージ管理ツールに [uv](https://docs.astral.sh/uv/) を使用しています。
