@@ -1,6 +1,8 @@
 [project]
 name = "voicevox_engine"
-version = "0.24.0" # TODO: できればversionを自動管理する
+# NOTE: この値はダミーであり参照しない（PEP 621 で必須なため記載している）。
+# バージョンはビルド時に `voicevox_engine/__init__.py` の `__version__` と `engine_manifest.json` の `version` へ書き込まれる。
+version = "0"
 requires-python = "==3.14.9"
 dependencies = [
   "fastapi==0.159.1",

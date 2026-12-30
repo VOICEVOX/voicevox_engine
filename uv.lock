@@ -1434,7 +1434,7 @@ wheels = [
 
 [[package]]
 name = "voicevox-engine"
-version = "0.24.0"
+version = "0"
 source = { virtual = "." }
 default-groups = []
 dependencies = [
