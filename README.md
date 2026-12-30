@@ -174,7 +174,7 @@ Actions を ON にし、workflow_dispatch で`build-engine.yml`を起動すれ�
 ### 依存関係
 
 依存関係は `uv` で管理されています。また、導入可能な依存ライブラリにはライセンス上の制約があります。  
-詳細は [貢献者ガイド#パッケージ](./CONTRIBUTING.md#パッケージ) を御覧ください。
+詳細は [貢献者ガイド#Python パッケージ](./CONTRIBUTING.md#python-パッケージ) を御覧ください。
 
 ### マルチエンジン機能に関して
 
