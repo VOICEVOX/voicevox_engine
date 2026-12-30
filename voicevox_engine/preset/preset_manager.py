@@ -91,7 +91,7 @@ class PresetManager:
 
         # 新規プリセットID の発行。IDが0未満、または存在するIDなら新規IDを発行
         if preset.id < 0 or preset.id in {preset.id for preset in self.presets}:
-            preset.id = max([preset.id for preset in self.presets]) + 1
+            preset.id = max([preset.id for preset in self.presets], default=-1) + 1
         # 新規プリセットの追加
         self.presets.append(preset)
 

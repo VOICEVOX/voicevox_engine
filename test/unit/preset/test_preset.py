@@ -90,6 +90,32 @@ def test_add_preset(tmp_path: Path) -> None:
     remove(preset_path)
 
 
+def test_add_first_preset_with_negative_id(tmp_path: Path) -> None:
+    # プリセットが1件も無い状態で新規IDの採番を要求されても追加できる
+    preset_path = tmp_path / "presets.yaml"
+    preset_manager = PresetManager(preset_path=preset_path)
+    preset = Preset(
+        **{
+            "id": -1,
+            "name": "first",
+            "speaker_uuid": "7ffcb7ce-00ec-4bdc-82cd-45a8889e43ff",
+            "style_id": 2,
+            "speedScale": 1,
+            "pitchScale": 1,
+            "intonationScale": 0.5,
+            "volumeScale": 1,
+            "prePhonemeLength": 0.1,
+            "postPhonemeLength": 0.1,
+            "pauseLength": None,
+            "pauseLengthScale": 1.0,
+        }
+    )
+    id = preset_manager.add_preset(preset)
+    assert id == 0
+    assert len(preset_manager.presets) == 1
+    assert preset_manager.presets[0] == preset
+
+
 def test_add_preset_load_failure() -> None:
     preset_manager = PresetManager(preset_path=presets_test_2_yaml_path)
     true_msg = "プリセットの設定ファイルにミスがあります"
