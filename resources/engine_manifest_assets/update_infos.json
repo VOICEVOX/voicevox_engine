@@ -1,5 +1,27 @@
 [
   {
+    "version": "0.27.0",
+    "descriptions": [
+      "キャラクター「小夜/SAYO」のソングを追加",
+      "キャラクター「波音リツ」のソングを更新",
+      "ソング：デフォルトのサンプリングレートを48000Hzに変更",
+      "ソング：テンションの調整パラメータを追加",
+      "ソング：音素ごとにシード値を指定可能に",
+      "開発環境の向上",
+      "バグ修正"
+    ],
+    "contributors": [
+      "Akikukeo1",
+      "Hiroshiba",
+      "Syogo-Suganoya",
+      "nekomimimi",
+      "sabonerune",
+      "sigprogramming",
+      "siyukatu",
+      "y-chan"
+    ]
+  },
+  {
     "version": "0.26.2",
     "descriptions": [
       "Windows版で音声合成できないことがある問題を修正",

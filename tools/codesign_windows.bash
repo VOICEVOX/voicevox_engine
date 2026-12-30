@@ -28,16 +28,16 @@ target_file_glob="$1"
 # eSignerCKAのセットアップ
 INSTALL_DIR='..\eSignerCKA'
 if [ ! -d "$INSTALL_DIR" ]; then
-    curl -fLO --retry 3 --retry-delay 5 "https://github.com/SSLcom/eSignerCKA/releases/download/v1.0.6/SSL.COM-eSigner-CKA_1.0.6.zip"
-    echo "e4971440e4ebed94328492cf36e18999554c5c657c856f1cb14a6072c8b1c263  SSL.COM-eSigner-CKA_1.0.6.zip" | sha256sum --check
-    7z x -y SSL.COM-eSigner-CKA_1.0.6.zip
+    curl -fLO --retry 3 --retry-delay 5 "https://github.com/SSLcom/eSignerCKA/releases/download/v1.0.8/SSL.COM-eSigner-CKA_1.0.8.zip"
+    echo "c45bcd520a2a77acda150c12a1c233ca2408b3c10c2016b8d0dc8b9aefc0cadb  SSL.COM-eSigner-CKA_1.0.8.zip" | sha256sum --check
+    7z x -y SSL.COM-eSigner-CKA_1.0.8.zip
     mv ./*eSigner*CKA_*.exe eSigner_CKA_Installer.exe
     powershell "
         & ./eSigner_CKA_Installer.exe /CURRENTUSER /VERYSILENT /SUPPRESSMSGBOXES /DIR='$INSTALL_DIR' | Out-Null
         & '$INSTALL_DIR\eSignerCKATool.exe' config -mode product -user '$ESIGNERCKA_USERNAME' -pass '$ESIGNERCKA_PASSWORD' -totp '$ESIGNERCKA_TOTP_SECRET' -key '$INSTALL_DIR\master.key' -r
         & '$INSTALL_DIR\eSignerCKATool.exe' unload
     "
-    rm SSL.COM-eSigner-CKA_1.0.6.zip eSigner_CKA_Installer.exe
+    rm SSL.COM-eSigner-CKA_1.0.8.zip eSigner_CKA_Installer.exe
 fi
 
 # 証明書を破棄

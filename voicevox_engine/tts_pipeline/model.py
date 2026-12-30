@@ -89,7 +89,7 @@ class Seeding(BaseModel):
     seed: int = Field(
         ge=-(2**31),
         le=2**31 - 1,
-        description="乱数シード値。同じ楽譜内では音素ごとに異なる値が望ましい。",
+        description="乱数シード値。同じ歌唱音声合成用のクエリ内では音素ごとに異なる値が望ましい。",
     )
     offset: int = Field(
         ge=-(2**31),

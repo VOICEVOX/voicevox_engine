@@ -9,6 +9,11 @@ from numpy.typing import NDArray
 from ...core.core_wrapper import CoreWrapper
 
 
+def _softsign(x: float) -> float:
+    """値を -1 から 1 の範囲に収める。"""
+    return x / (1 + abs(x))
+
+
 class MockCoreWrapper(CoreWrapper):
     """`CoreWrapper` Mock"""
 
@@ -21,7 +26,7 @@ class MockCoreWrapper(CoreWrapper):
     ) -> None:
         """コアを利用可能にする。"""
         self.default_sampling_rate = 24000
-        self.default_song_sampling_rate = 48000
+        self.song_v2_sampling_rate = 48000
         self.audio_feature_margin_width = 14
         self.audio_feature_dimension = 80
 
@@ -138,11 +143,12 @@ class MockCoreWrapper(CoreWrapper):
         # 入力値を反映し、長さが 256 倍であるダミー配列を出力する
         result: list[float] = []
         for i in range(length):
-            result += [
-                (
-                    f0[i, 0] * (np.where(phoneme[i] == 1)[0] / phoneme_size) + style_id
-                ).item()
-            ] * 256
+            value = (
+                _softsign(f0[i, 0])
+                + _softsign(np.where(phoneme[i] == 1)[0].item() / phoneme_size)
+                + _softsign(style_id.item())
+            ) / 3
+            result += [value] * 256
         return np.array(result, dtype=np.float32)
 
     def generate_full_intermediate(
@@ -163,8 +169,10 @@ class MockCoreWrapper(CoreWrapper):
         )
         for i in range(length):
             output[i + self.audio_feature_margin_width, :] = (
-                f0[i, 0] * (np.where(phoneme[i] == 1)[0] / phoneme_size) + style_id
-            )
+                _softsign(f0[i, 0])
+                + _softsign(np.where(phoneme[i] == 1)[0].item() / phoneme_size)
+                + _softsign(style_id.item())
+            ) / 3
         return output
 
     def render_audio_segment(
@@ -180,7 +188,7 @@ class MockCoreWrapper(CoreWrapper):
         return output
 
     @property
-    def has_sing_v2_api(self) -> bool:
+    def has_song_v2_api(self) -> bool:
         """ソング V2 の API が存在するかを返す。"""
         return True
 
@@ -315,11 +323,13 @@ class MockCoreWrapper(CoreWrapper):
         # 入力値を反映し、長さが 256 倍であるダミー配列を出力する
         result: list[float] = []
         for i in range(length):
-            result += [
-                (
-                    (f0[0, i] / 440) * volume[0, i] * (phoneme[0, i] / 40) + style_id
-                ).item()
-            ] * 256
+            value = (
+                _softsign(phoneme[0, i] / 40)
+                + _softsign(f0[0, i] / 440)
+                + _softsign(volume[0, i])
+                + _softsign(style_id.item())
+            ) / 4
+            result += [value] * 256
         return np.array(result, dtype=np.float32)
 
     def sf_decode_forward_v2(
@@ -335,13 +345,14 @@ class MockCoreWrapper(CoreWrapper):
         # 入力値を反映し、長さが 512 倍であるダミー配列を出力する
         result: list[float] = []
         for i in range(length):
-            result += [
-                (
-                    (f0[0, i] / 440) * volume[0, i] * (phoneme[0, i] / 40)
-                    + style_id
-                    + tension[0, i]
-                ).item()
-            ] * 512
+            value = (
+                _softsign(phoneme[0, i] / 40)
+                + _softsign(f0[0, i] / 440)
+                + _softsign(volume[0, i])
+                + _softsign(tension[0, i])
+                + _softsign(style_id.item())
+            ) / 5
+            result += [value] * 512
         return np.array(result, dtype=np.float32)
 
     def supported_devices(self) -> str:

@@ -42,7 +42,7 @@ def _to_tension_array(tensions: list[float] | None, length: int) -> NDArray[np.f
 
 def _frame_query_to_sf_decoder_feature(
     query: FrameAudioQuery,
-    has_sing_v2_api: bool,
+    is_song_v2_style: bool,
 ) -> tuple[
     NDArray[np.int64],
     NDArray[np.float32],
@@ -70,7 +70,7 @@ def _frame_query_to_sf_decoder_feature(
     volumes = np.array(query.volume, dtype=np.float32)
     tensions = (
         _to_tension_array(query.tension, len(frame_phonemes))
-        if has_sing_v2_api
+        if is_song_v2_style
         else None
     )
 
@@ -252,7 +252,7 @@ def _warn_duplicate_seeds(phonemes: list[FramePhoneme]) -> None:
     seed_counts = Counter(p.seeding.seed for p in phonemes if p.seeding is not None)
     duplicate_seeds = sorted(seed for seed, count in seed_counts.items() if count > 1)
     if len(duplicate_seeds) != 0:
-        msg = f"同じ楽譜内で指定されたシード値が重複しています。シード値は {duplicate_seeds} です。"
+        msg = f"同じ歌唱音声合成用のクエリ内で指定されたシード値が重複しています。シード値は {duplicate_seeds} です。"
         warnings.warn(msg, stacklevel=1)
 
 
@@ -268,10 +268,11 @@ class SongEngine:
         super().__init__()
         self._core = CoreAdapter(core)
 
-    @property
-    def default_sampling_rate(self) -> int:
-        """合成される音声波形のデフォルトサンプリングレートを取得する。"""
-        return self._core.default_song_sampling_rate
+    def get_default_sampling_rate(self, style_id: StyleId) -> int:
+        """サンプリングレートの初期値を取得する。"""
+        if not self._core.is_song_v2_style(style_id):
+            return self._core.default_sampling_rate
+        return self._core.song_v2_sampling_rate
 
     @property
     def supported_devices(self) -> DeviceSupport | None:
@@ -327,13 +328,13 @@ class SongEngine:
         frame_phonemes = np.repeat(phonemes_array, phoneme_lengths)
         frame_keys = np.repeat(phoneme_keys_array, phoneme_lengths)
 
-        has_sing_v2_api = self._core.has_sing_v2_api
+        is_song_v2_style = self._core.is_song_v2_style(style_id)
         seedings: list[Seeding | None] = (
             [
                 Seeding(seed=seed, offset=0)
                 for seed in _sample_phoneme_seeds(len(phonemes_array))
             ]
-            if has_sing_v2_api
+            if is_song_v2_style
             else [None] * len(phonemes_array)
         )
         phoneme_data_list = [
@@ -348,19 +349,23 @@ class SongEngine:
             )
         ]
         initial_noise = (
-            self._generate_initial_noise(phoneme_data_list) if has_sing_v2_api else None
+            self._generate_initial_noise(phoneme_data_list)
+            if is_song_v2_style
+            else None
         )
 
         # コアを用いて音高を生成する
         f0s = self._core.safe_predict_sing_f0_forward(
             frame_phonemes, frame_keys, initial_noise, style_id
         )
-        if has_sing_v2_api:
+        if is_song_v2_style:
             f0s = smooth_pitch(f0s)
             f0s = correct_pitch(f0s, phoneme_data_list, frame_keys)
 
         tensions = (
-            np.zeros(len(frame_phonemes), dtype=np.float32) if has_sing_v2_api else None
+            np.zeros(len(frame_phonemes), dtype=np.float32)
+            if is_song_v2_style
+            else None
         )
 
         # コアを用いて音量を生成する
@@ -389,16 +394,16 @@ class SongEngine:
             score.notes, phonemes
         )
         _warn_duplicate_seeds(phonemes)
-        has_sing_v2_api = self._core.has_sing_v2_api
+        is_song_v2_style = self._core.is_song_v2_style(style_id)
         initial_noise = (
-            self._generate_initial_noise(phonemes) if has_sing_v2_api else None
+            self._generate_initial_noise(phonemes) if is_song_v2_style else None
         )
 
         # コアを用いて音高を生成する
         f0s = self._core.safe_predict_sing_f0_forward(
             frame_phonemes, frame_keys, initial_noise, style_id
         )
-        if has_sing_v2_api:
+        if is_song_v2_style:
             f0s = smooth_pitch(f0s)
             f0s = correct_pitch(f0s, phonemes, frame_keys)
 
@@ -422,14 +427,14 @@ class SongEngine:
         f0_array = np.array(f0s, dtype=np.float32)
 
         _warn_duplicate_seeds(phonemes)
-        has_sing_v2_api = self._core.has_sing_v2_api
+        is_song_v2_style = self._core.is_song_v2_style(style_id)
         tension_array = (
             _to_tension_array(tensions, len(frame_phonemes))
-            if has_sing_v2_api
+            if is_song_v2_style
             else None
         )
         initial_noise = (
-            self._generate_initial_noise(phonemes) if has_sing_v2_api else None
+            self._generate_initial_noise(phonemes) if is_song_v2_style else None
         )
 
         # コアを用いて音量を生成する
@@ -449,7 +454,7 @@ class SongEngine:
     ) -> NDArray[np.float32]:
         """歌声合成用のクエリ・スタイルIDに基づいて音声波形を生成する"""
         phoneme, f0, volume, tension = _frame_query_to_sf_decoder_feature(
-            query, self._core.has_sing_v2_api
+            query, self._core.is_song_v2_style(style_id)
         )
         raw_wave, sr_raw_wave = self._core.safe_sf_decode_forward(
             phoneme, f0, volume, tension, style_id
