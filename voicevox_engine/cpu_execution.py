@@ -44,6 +44,7 @@ def _resolve_cpu_num_threads(cpu_num_threads: int | None) -> int:
 
 def _configure_cpu_affinity(resolved_cpu_num_threads: int) -> None:
     """必要に応じて、高性能なCPUを優先して使うようCPU affinityを制限する。"""
+    from pyhwloc.hwloc.core import topology_get_support
     from pyhwloc.topology import CpuBindFlags, Topology, TopologyFlags
 
     topology = Topology.from_this_system()
@@ -59,7 +60,10 @@ def _configure_cpu_affinity(resolved_cpu_num_threads: int) -> None:
     with topology:
         kinds = topology.get_cpukinds()
         if sys.platform == "win32":
-            support = topology.get_support().cpubind
+            # NOTE: NUMAノードが複数あるWindowsでは`Topology.get_support()`がAssertionErrorになるため使わない。
+            support = topology_get_support(
+                topology.native_handle
+            ).contents.cpubind.contents
             if not (support.get_thisproc_cpubind and support.set_thisproc_cpubind):
                 _warn_affinity_unavailable(
                     "CPU binding is unavailable in this Windows environment"
